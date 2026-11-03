@@ -777,8 +777,19 @@ export default function App() {
               <button className="gov-a11y-btn" title="Increase Font Size">A+</button>
             </div>
             <span style={{ opacity: 0.35 }}>|</span>
-            <span style={{ fontSize: '0.65rem', fontWeight: 700, color: theme === 'light' ? '#1e3a8a' : 'var(--accent-gold)' }}>
-              मराठी / ENGLISH
+            <span
+              title="Supports Marathi/Devanagari search, entity resolution and intelligence explanations."
+              style={{
+                fontSize: '0.64rem',
+                fontWeight: 600,
+                color: theme === 'light' ? '#1e3a8a' : 'var(--accent-gold)',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
+                cursor: 'default'
+              }}
+            >
+              🌐 Marathi / English Intelligence Processing
             </span>
           </div>
         </div>
@@ -898,7 +909,14 @@ export default function App() {
                   }}
                 >
                   {DEMO_USERS.map((u) => (
-                    <option key={u.userId} value={u.userId}>
+                    <option
+                      key={u.userId}
+                      value={u.userId}
+                      style={{
+                        backgroundColor: theme === 'light' ? '#ffffff' : '#0d1527',
+                        color: theme === 'light' ? '#0f172a' : '#f8fafc'
+                      }}
+                    >
                       {u.displayName}
                     </option>
                   ))}
@@ -1024,6 +1042,87 @@ export default function App() {
       {/* 5. Main Content Area */}
       <main style={{ flex: 1, padding: '24px', maxWidth: '1600px', width: '100%', margin: '0 auto' }}>
 
+        {/* P1-1 & P1-5: Guided Investigation Stepper & Context Breadcrumb */}
+        {(activeTab === 'entities' || activeTab === 'graph' || activeTab === 'review') && (
+          <div style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            padding: '8px 16px',
+            background: 'var(--bg-secondary)',
+            border: '1px solid var(--border-subtle)',
+            borderRadius: 'var(--radius-xs)',
+            marginBottom: '16px',
+            flexWrap: 'wrap',
+            gap: '10px'
+          }}>
+            {/* Context Breadcrumb */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+              <span>Investigation</span>
+              <span>/</span>
+              <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>
+                {activeTab === 'entities' ? 'Entity Intelligence' : activeTab === 'graph' ? 'Network Intelligence' : 'Human Review'}
+              </span>
+              {selectedEntity && (
+                <>
+                  <span>/</span>
+                  <span style={{ color: 'var(--accent-gold)', fontWeight: 700, fontFamily: 'var(--font-mono)' }}>
+                    {selectedEntity.canonical_name} ({selectedEntity.entity_id})
+                  </span>
+                </>
+              )}
+            </div>
+
+            {/* Progress Stepper */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              {[
+                { stepNum: 1, label: '1. Search & Profile', tab: 'entities' as TabType },
+                { stepNum: 2, label: '2. Relationships', tab: 'entities' as TabType },
+                { stepNum: 3, label: '3. Network Intelligence', tab: 'graph' as TabType },
+                { stepNum: 4, label: '4. Investigator Review', tab: 'review' as TabType },
+              ].map((s, idx) => {
+                const isCurrent = (activeTab === 'entities' && ((s.stepNum === 1 && !selectedEntity) || (s.stepNum === 2 && selectedEntity))) ||
+                                  (activeTab === 'graph' && s.stepNum === 3) ||
+                                  (activeTab === 'review' && s.stepNum === 4);
+                const isPast = (activeTab === 'graph' && s.stepNum < 3) ||
+                               (activeTab === 'review' && s.stepNum < 4) ||
+                               (activeTab === 'entities' && selectedEntity && s.stepNum === 1);
+
+                return (
+                  <div key={s.stepNum} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <button
+                      onClick={() => setActiveTab(s.tab)}
+                      style={{
+                        padding: '4px 10px',
+                        borderRadius: 'var(--radius-xs)',
+                        fontSize: '0.7rem',
+                        fontWeight: isCurrent ? 800 : 600,
+                        background: isCurrent
+                          ? (theme === 'light' ? 'var(--accent-navy)' : 'var(--accent-gold)')
+                          : isPast ? 'var(--bg-subtle)' : 'transparent',
+                        color: isCurrent
+                          ? (theme === 'light' ? '#ffffff' : '#000000')
+                          : isPast ? 'var(--status-success-text)' : 'var(--text-muted)',
+                        border: isCurrent
+                          ? '1px solid transparent'
+                          : isPast ? '1px solid var(--border-subtle)' : '1px solid var(--border-subtle)',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '4px'
+                      }}
+                    >
+                      {isPast && <span>✓</span>}
+                      <span>{s.label}</span>
+                    </button>
+                    {idx < 3 && <span style={{ color: 'var(--border-medium)', fontSize: '0.7rem' }}>→</span>}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
                 {/* ─────────────────────────────────────────────────────────────
             WORKFLOW 1: COMMAND CENTER (मुख्य केंद्र)
             Sleek, Authoritative, Government-Grade Executive Briefing Room
@@ -1081,6 +1180,70 @@ export default function App() {
               </div>
             </div>
 
+            {/* P0-2: Prominent Hero Action: Start Investigation */}
+            <div className="gov-card" style={{
+              padding: '18px 24px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              background: theme === 'light'
+                ? 'linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%)'
+                : 'linear-gradient(135deg, rgba(30, 41, 59, 0.7) 0%, rgba(30, 58, 138, 0.3) 100%)',
+              border: `1.5px solid ${theme === 'light' ? '#bfdbfe' : 'rgba(59, 130, 246, 0.4)'}`,
+              borderRadius: 'var(--radius-sm)',
+              boxShadow: 'var(--shadow-subtle)',
+              flexWrap: 'wrap',
+              gap: '16px'
+            }}>
+              <div style={{ maxWidth: '850px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
+                  <span className="provenance-tag provenance-authoritative" style={{ fontSize: '0.66rem', fontWeight: 700 }}>
+                    RECOMMENDED CASE STUDY
+                  </span>
+                  <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>•</span>
+                  <span style={{ fontSize: '0.72rem', color: 'var(--accent-gold)', fontWeight: 600 }}>
+                    Cross-Agency Relationship
+                  </span>
+                </div>
+                <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, letterSpacing: '0.01em' }}>
+                  Start Investigation
+                </h3>
+                <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', marginTop: '4px', margin: 0, lineHeight: 1.4 }}>
+                  Explore how Anvaya connects related records across authorized agencies. Demonstrates entity resolution and cross-agency bridge detection for synthetic subject <strong>Rakesh Pawar (P-000045)</strong> across State Police, Maha Cyber, and Central Agency records.
+                </p>
+              </div>
+
+              <button
+                onClick={() => {
+                  setSearchQuery('Pawar');
+                  setActiveTab('entities');
+                  api.searchEntities('Pawar', undefined, currentUser.userId)
+                    .then(res => {
+                      setSearchResults(res);
+                      if (res.length > 0) handleSelectEntity(res[0]);
+                    })
+                    .catch(err => showNotification(err.message, 'error'));
+                }}
+                style={{
+                  background: theme === 'light' ? 'var(--accent-navy)' : 'var(--accent-gold)',
+                  color: theme === 'light' ? '#ffffff' : '#000000',
+                  padding: '10px 20px',
+                  borderRadius: 'var(--radius-xs)',
+                  fontWeight: 800,
+                  fontSize: '0.85rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  cursor: 'pointer',
+                  border: 'none',
+                  boxShadow: 'var(--shadow-medium)',
+                  transition: 'transform 0.15s ease'
+                }}
+              >
+                <span>Start Investigation →</span>
+              </button>
+            </div>
+
             {/* 2. Interactive Judge Demonstration Navigator */}
             <div style={{
               padding: '10px 16px',
@@ -1106,7 +1269,7 @@ export default function App() {
                 {[
                   { label: '1. Search "Pawar"', tab: 'entities' as TabType },
                   { label: '2. Human Review', tab: 'review' as TabType },
-                  { label: '3. Syndicate Topology', tab: 'graph' as TabType },
+                  { label: '3. Network Topology', tab: 'graph' as TabType },
                   { label: '4. Mule Flow (₹56.15 Lakh)', tab: 'mule' as TabType },
                   { label: '5. Zero-Data Query', tab: 'federated' as TabType },
                   { label: '6. Legal Dossier', tab: 'dossier' as TabType },
@@ -1176,10 +1339,10 @@ export default function App() {
                       tagClass: 'provenance-derived',
                       metric: 'BETWEENNESS 0.88',
                       metricColor: 'var(--accent-gold)',
-                      title: 'Syndicate Operational Bridge: Operative P-000045',
+                      title: 'Cross-Agency Operational Bridge: Entity P-000045',
                       preview: 'Discovers critical human nexus connecting urban extortion syndicate COM-001 to digital financial fraud cluster.',
                       targetTab: 'graph' as TabType,
-                      buttonText: 'Inspect Syndicate Graph'
+                      buttonText: 'Inspect Network Graph'
                     },
                     {
                       id: 2,
@@ -1310,7 +1473,7 @@ export default function App() {
                   {selectedLeadIndex === 1 && (
                     <div style={{ marginTop: '14px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
                       <h4 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-                        Cross-Crime Bridge Operative: P-000045
+                        Cross-Agency Bridge Entity: P-000045
                       </h4>
                       <div style={{ padding: '10px 12px', background: 'var(--bg-subtle)', borderRadius: 'var(--radius-xs)', border: '1px solid var(--border-subtle)' }}>
                         <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 600 }}>WHAT HAPPENED</div>
@@ -1396,7 +1559,7 @@ export default function App() {
                       <div style={{ padding: '10px 12px', background: 'var(--bg-subtle)', borderRadius: 'var(--radius-xs)', border: '1px solid var(--border-subtle)' }}>
                         <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 600 }}>WHY IT MATTERS TO JUDGES</div>
                         <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
-                          High precision proof: A missing child report (E3) is treated as a humanitarian case and DOES NOT trigger a false criminal alarm (0 false alarms).
+                          High precision proof: A missing child report (SE-03) is treated as a humanitarian case and DOES NOT trigger an intelligence alert (0 false signals).
                         </div>
                       </div>
                       <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
@@ -1436,7 +1599,7 @@ export default function App() {
                   >
                     <span>
                       {selectedLeadIndex === 0 && 'Launch Entity Investigation →'}
-                      {selectedLeadIndex === 1 && 'Inspect Syndicate Graph & Bridges →'}
+                      {selectedLeadIndex === 1 && 'Inspect Network Graph & Bridges →'}
                       {selectedLeadIndex === 2 && 'Trace 4-Layer Mule Laundering →'}
                       {selectedLeadIndex === 3 && 'Execute Zero-Data Federated Query →'}
                       {selectedLeadIndex === 4 && 'Launch Kumbh Surveillance Stepper →'}
@@ -1452,7 +1615,7 @@ export default function App() {
                 <div className="gov-card" style={{ padding: '16px', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', boxSizing: 'border-box' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
                     <h4 style={{ fontSize: '0.8rem', fontWeight: 800, color: 'var(--text-primary)', textTransform: 'uppercase', letterSpacing: '0.03em', margin: 0 }}>
-                      Algorithm Verification & Benchmark Integrity
+                      Algorithm Verification & Evaluation Metrics
                     </h4>
                     <span className="provenance-tag provenance-derived" style={{ fontSize: '0.62rem' }}>GET /metrics</span>
                   </div>
@@ -1601,9 +1764,9 @@ export default function App() {
                   ⚡ QUICK INVESTIGATION PRESETS:
                 </span>
                 {[
-                  { label: '🎯 Rakesh Pawar (Bridge Operative)', query: 'Pawar' },
+                  { label: '🎯 Rakesh Pawar (Bridge Entity)', query: 'Pawar' },
                   { label: '🚨 Anil Jadhav (Extortion Kingpin)', query: 'Jadhav' },
-                  { label: '💼 Nitin Gaikwad (Syndicate Controller)', query: 'Gaikwad' },
+                  { label: '💼 Nitin Gaikwad (Network Role)', query: 'Gaikwad' },
                   { label: '📱 Shared Phone (PH-000007)', query: 'PH-000007' }
                 ].map((preset, idx) => (
                   <button
@@ -1703,28 +1866,54 @@ export default function App() {
                         </div>
                       </div>
 
-                      <button
-                        onClick={() => {
-                          setActiveTab('dossier');
-                          setDossierCommunityId('COM-001');
-                        }}
-                        style={{
-                          background: theme === 'light' ? 'var(--accent-navy)' : 'var(--accent-gold)',
-                          color: theme === 'light' ? '#ffffff' : '#000000',
-                          padding: '7px 14px',
-                          borderRadius: 'var(--radius-xs)',
-                          fontWeight: 700,
-                          fontSize: '0.75rem',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '6px',
-                          cursor: 'pointer',
-                          boxShadow: 'var(--shadow-subtle)'
-                        }}
-                      >
-                        <FileText size={14} />
-                        <span>Prepare Dossier</span>
-                      </button>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <button
+                          onClick={() => {
+                            setActiveTab('graph');
+                          }}
+                          style={{
+                            background: theme === 'light' ? 'var(--accent-navy)' : 'var(--accent-gold)',
+                            color: theme === 'light' ? '#ffffff' : '#000000',
+                            padding: '7px 14px',
+                            borderRadius: 'var(--radius-xs)',
+                            fontWeight: 700,
+                            fontSize: '0.75rem',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '6px',
+                            cursor: 'pointer',
+                            boxShadow: 'var(--shadow-subtle)',
+                            border: 'none'
+                          }}
+                        >
+                          <Network size={14} />
+                          <span>Explore Network Graph →</span>
+                        </button>
+
+                        <button
+                          onClick={() => {
+                            setActiveTab('dossier');
+                            setDossierCommunityId('COM-001');
+                          }}
+                          style={{
+                            background: 'var(--bg-subtle)',
+                            color: 'var(--text-primary)',
+                            border: '1px solid var(--border-medium)',
+                            padding: '7px 14px',
+                            borderRadius: 'var(--radius-xs)',
+                            fontWeight: 600,
+                            fontSize: '0.75rem',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '6px',
+                            cursor: 'pointer',
+                            boxShadow: 'var(--shadow-subtle)'
+                          }}
+                        >
+                          <FileText size={14} />
+                          <span>Prepare Dossier</span>
+                        </button>
+                      </div>
                     </div>
 
                     {/* Aliases & Name Variants */}
@@ -1794,8 +1983,13 @@ export default function App() {
 
               {/* Right Column: Evidence & Relationship Inspector */}
               <div className="gov-card" style={{ padding: '16px', display: 'flex', flexDirection: 'column' }}>
-                <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '10px' }}>
-                  EVIDENCE-BASED LINKS ({selectedEntityLinks.length})
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                  <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
+                    EVIDENCE-BASED LINKS ({selectedEntityLinks.length})
+                  </div>
+                  <span style={{ fontSize: '0.62rem', padding: '2px 6px', borderRadius: '3px', background: 'var(--bg-subtle)', color: 'var(--accent-gold)', border: '1px solid var(--border-subtle)', fontWeight: 700 }}>
+                    Requires Investigator Review
+                  </span>
                 </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', overflowY: 'auto', flex: 1 }}>
@@ -1926,7 +2120,7 @@ export default function App() {
                   GRAPH ANALYTICS • LOUVAIN COMMUNITIES
                 </span>
                 <h3 style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--text-primary)' }}>
-                  Criminal Syndicate Topology & Bridge Operatives
+                  Cross-Agency Network Topology & Entity Relationships
                 </h3>
               </div>
 
@@ -1984,7 +2178,7 @@ export default function App() {
               <div className="gov-card" style={{ padding: '18px', display: 'flex', flexDirection: 'column' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                   <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
-                    INTERACTIVE SYNDICATE TOPOLOGY ({selectedCommunity?.community_id || 'COMMUNITY'})
+                    INTERACTIVE NETWORK TOPOLOGY ({selectedCommunity?.community_id || 'COMMUNITY'})
                   </span>
                   <span style={{ fontSize: '0.7rem', color: 'var(--accent-gold)' }}>
                     Click node to inspect neighborhood intelligence
@@ -2059,7 +2253,7 @@ export default function App() {
                               onClick={() => handleInspectGraphNode(node)}
                               style={{ cursor: 'pointer' }}
                             >
-                              {/* Pulse ring for bridge operative */}
+                              {/* Pulse ring for bridge entity */}
                               {node.isBridge && (
                                 <circle
                                   cx={node.x}
@@ -2178,14 +2372,14 @@ export default function App() {
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                       <GitFork size={16} color="var(--accent-gold)" />
                       <h4 style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)', textTransform: 'uppercase' }}>
-                        Cross-Crime Bridge Operatives
+                        Cross-Agency Bridge Entities
                       </h4>
                     </div>
                     <span className="provenance-tag provenance-derived">GET /bridges</span>
                   </div>
 
                   <p style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', marginBottom: '10px' }}>
-                    Bridge entities connect otherwise separated agency/network clusters, exposing criminal logistics channels.
+                    Bridge entities connect otherwise separated agency/network clusters, highlighting cross-jurisdictional logistics channels.
                   </p>
 
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -2276,7 +2470,7 @@ export default function App() {
                 <div className="gov-card" style={{ padding: '16px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                     <h4 style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)', textTransform: 'uppercase' }}>
-                      Syndicate Hierarchy & Roles
+                      Network Hierarchy & Roles
                     </h4>
                     <span className="provenance-tag provenance-derived">GET /roles</span>
                   </div>
@@ -2806,6 +3000,39 @@ export default function App() {
               <span className="provenance-tag provenance-source">GET /review-queue</span>
             </div>
 
+            {/* P1-6: Decision Pipeline Hierarchy */}
+            <div style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(4, 1fr)',
+              gap: '12px',
+              padding: '12px 16px',
+              background: 'var(--bg-card)',
+              borderRadius: 'var(--radius-xs)',
+              border: '1px solid var(--border-subtle)',
+              alignItems: 'center'
+            }}>
+              <div style={{ textAlign: 'center' }}>
+                <span style={{ fontSize: '0.65rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>1. DETECTION</span>
+                <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-primary)', marginTop: '2px' }}>Anvaya Detects</div>
+                <div style={{ fontSize: '0.68rem', color: 'var(--text-secondary)' }}>Prioritizes candidate match</div>
+              </div>
+              <div style={{ textAlign: 'center' }}>
+                <span style={{ fontSize: '0.65rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>2. EXPLANATION</span>
+                <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-primary)', marginTop: '2px' }}>Evidence Explains</div>
+                <div style={{ fontSize: '0.68rem', color: 'var(--text-secondary)' }}>Mathematical score breakdown</div>
+              </div>
+              <div style={{ textAlign: 'center' }}>
+                <span style={{ fontSize: '0.65rem', fontWeight: 700, color: 'var(--accent-gold)', textTransform: 'uppercase' }}>3. REVIEW</span>
+                <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--accent-gold)', marginTop: '2px' }}>Investigator Reviews</div>
+                <div style={{ fontSize: '0.68rem', color: 'var(--text-secondary)' }}>Requires Investigator Review</div>
+              </div>
+              <div style={{ textAlign: 'center' }}>
+                <span style={{ fontSize: '0.65rem', fontWeight: 700, color: 'var(--status-success-text)', textTransform: 'uppercase' }}>4. DECISION</span>
+                <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--status-success-text)', marginTop: '2px' }}>Investigator Decides</div>
+                <div style={{ fontSize: '0.68rem', color: 'var(--text-secondary)' }}>Audited with rationale to ledger</div>
+              </div>
+            </div>
+
             {/* Review Candidate Workbench */}
             <div className="gov-card" style={{ padding: '20px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
@@ -3162,7 +3389,7 @@ export default function App() {
                     cursor: 'pointer'
                   }}
                 >
-                  2. Surveillance Feed ({kumbhObservations.length})
+                  2. Field Observations ({kumbhObservations.length})
                 </button>
                 <button
                   onClick={() => setKumbhSection('signals')}
@@ -3177,7 +3404,7 @@ export default function App() {
                     cursor: 'pointer'
                   }}
                 >
-                  3. Intelligence Signals ({kumbhSignals.length})
+                  3. Correlated Signals ({kumbhSignals.length})
                 </button>
                 <button
                   onClick={() => setKumbhSection('clusters')}
@@ -3208,6 +3435,61 @@ export default function App() {
                 ───────────────────────────────────────────────────────── */}
             {kumbhSection === 'live' && (
               <>
+                {/* P1-2: Kumbh Zero-Correlation Demo Entry Point */}
+                <div className="gov-card" style={{
+                  padding: '16px 20px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  background: 'rgba(22, 163, 74, 0.08)',
+                  border: '1.5px solid rgba(22, 163, 74, 0.3)',
+                  borderRadius: 'var(--radius-xs)',
+                  flexWrap: 'wrap',
+                  gap: '12px'
+                }}>
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <span className="provenance-tag provenance-authoritative" style={{ background: 'var(--status-success)', color: '#fff', fontSize: '0.65rem' }}>
+                        CIVIL LIBERTIES & ACCURACY SAFEGUARD
+                      </span>
+                      <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>•</span>
+                      <span style={{ fontSize: '0.72rem', color: 'var(--status-success-text)', fontWeight: 600 }}>
+                        Zero False-Positive Protection
+                      </span>
+                    </div>
+                    <h4 style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--text-primary)', marginTop: '4px', margin: 0 }}>
+                      Test Zero-Correlation Protection
+                    </h4>
+                    <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '2px', margin: 0 }}>
+                      Control event demonstrating that observations do not automatically become intelligence signals. Factual sensor incidents retain field observations without generating false intelligence signals or artificial network linkages.
+                    </p>
+                  </div>
+
+                  <button
+                    onClick={async () => {
+                      await handleSimulateToScenario('E3');
+                      handleInspectEventIntelligence('KUMBH-EVT-0003');
+                    }}
+                    disabled={loading}
+                    style={{
+                      background: 'var(--status-success)',
+                      color: '#ffffff',
+                      padding: '9px 18px',
+                      borderRadius: 'var(--radius-xs)',
+                                            fontWeight: 700,
+                      fontSize: '0.8rem',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      cursor: 'pointer',
+                      border: 'none',
+                      boxShadow: 'var(--shadow-subtle)'
+                    }}
+                  >
+                    <span>Test Zero-Correlation Protection →</span>
+                  </button>
+                </div>
+
                 {/* Fast-Forward Scenario Stepper Controls */}
                 <div className="gov-card" style={{ padding: '12px 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-primary)' }}>
@@ -3219,21 +3501,21 @@ export default function App() {
                       disabled={loading}
                       style={{ background: 'var(--status-danger)', color: '#fff', padding: '6px 12px', fontSize: '0.75rem', fontWeight: 700, borderRadius: 'var(--radius-xs)' }}
                     >
-                      Step to E1 (Watchlist)
+                      Step to SE-01 (Watchlist)
                     </button>
                     <button
                       onClick={() => handleSimulateToScenario('E2')}
                       disabled={loading}
                       style={{ background: 'var(--status-warning)', color: '#000', padding: '6px 12px', fontSize: '0.75rem', fontWeight: 700, borderRadius: 'var(--radius-xs)' }}
                     >
-                      Step to E2 (Scam)
+                      Step to SE-02 (Incident)
                     </button>
                     <button
                       onClick={() => handleSimulateToScenario('E3')}
                       disabled={loading}
                       style={{ background: 'var(--status-success)', color: '#fff', padding: '6px 12px', fontSize: '0.75rem', fontWeight: 700, borderRadius: 'var(--radius-xs)' }}
                     >
-                      Step to E3 (Control Case)
+                      Step to SE-03 (Control Case)
                     </button>
                     <button
                       onClick={handleSimulateSingleStep}
@@ -3315,7 +3597,7 @@ export default function App() {
 
                   {kumbhAlerts.length === 0 ? (
                     <div style={{ padding: '20px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.78rem' }}>
-                      No active alerts. Use steppers above to fast-forward into planted events E1, E2, or E3.
+                      No active alerts. Use the controls above to explore simulated tactical events.
                     </div>
                   ) : (
                     <table className="gov-table">
@@ -3849,7 +4131,7 @@ export default function App() {
                       {/* Layer 1: Operational Observation */}
                       <div style={{ padding: '12px 14px', borderRadius: 'var(--radius-xs)', background: 'var(--bg-subtle)', border: '1px solid var(--border-subtle)' }}>
                         <div style={{ fontSize: '0.72rem', fontWeight: 800, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '6px' }}>
-                          1. Operational Observation
+                          1. Field Observation (What Happened)
                         </div>
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', fontSize: '0.74rem' }}>
                           <div><strong>Type:</strong> {eventIntel.observation?.event_type || 'OBSERVATION'}</div>
@@ -3864,7 +4146,7 @@ export default function App() {
                       {/* Layer 2: Intelligence Signals */}
                       <div style={{ padding: '12px 14px', borderRadius: 'var(--radius-xs)', background: 'var(--bg-subtle)', border: '1px solid var(--border-subtle)' }}>
                         <div style={{ fontSize: '0.72rem', fontWeight: 800, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '6px' }}>
-                          2. Correlated Intelligence Signals ({eventIntel.signals?.length || 0})
+                          2. Correlated Intelligence Signals (Requires Review) ({eventIntel.signals?.length || 0})
                         </div>
                         {eventIntel.signals && eventIntel.signals.length > 0 ? (
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -3890,7 +4172,7 @@ export default function App() {
                       {/* Layer 3: Network Context */}
                       <div style={{ padding: '12px 14px', borderRadius: 'var(--radius-xs)', background: 'var(--bg-subtle)', border: '1px solid var(--border-subtle)' }}>
                         <div style={{ fontSize: '0.72rem', fontWeight: 800, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '6px' }}>
-                          3. Graph & Network Context
+                          3. Connected Network Context (Historical / Relationship Context)
                         </div>
                         {eventIntel.network_context ? (
                           <div style={{ fontSize: '0.75rem', color: 'var(--text-primary)' }}>
@@ -3911,7 +4193,7 @@ export default function App() {
                       {/* Layer 4: Cluster Correlation */}
                       <div style={{ padding: '12px 14px', borderRadius: 'var(--radius-xs)', background: 'var(--bg-subtle)', border: '1px solid var(--border-subtle)' }}>
                         <div style={{ fontSize: '0.72rem', fontWeight: 800, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '6px' }}>
-                          4. Incident Cluster Association
+                          4. Operational Cluster (Operationally Related Events — Not Syndicates)
                         </div>
                         {eventIntel.cluster ? (
                           <div style={{ fontSize: '0.75rem', color: 'var(--text-primary)' }}>
@@ -3929,8 +4211,34 @@ export default function App() {
 
                       {/* Zero-Correlation Safe Banner */}
                       {(!eventIntel.signals || eventIntel.signals.length === 0) && !eventIntel.network_context && (
-                        <div style={{ padding: '10px 14px', borderRadius: 'var(--radius-xs)', background: 'rgba(22, 163, 74, 0.12)', border: '1px solid rgba(22, 163, 74, 0.3)', color: 'var(--status-success-text)', fontSize: '0.75rem', fontWeight: 700 }}>
-                          ✓ Zero-Correlation Control Case — Passed false-positive protection. Preserved as standard operational observation without criminal accusation.
+                        <div style={{
+                          padding: '14px 16px',
+                          borderRadius: 'var(--radius-xs)',
+                          background: 'rgba(22, 163, 74, 0.12)',
+                          border: '1.5px solid rgba(22, 163, 74, 0.35)',
+                          color: 'var(--status-success-text)',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '6px'
+                        }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <span style={{ fontSize: '0.85rem' }}>✓</span>
+                            <span style={{ fontSize: '0.82rem', fontWeight: 800 }}>Zero-Correlation Control Case</span>
+                          </div>
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', marginTop: '4px' }}>
+                            <div style={{ padding: '6px 8px', background: 'var(--bg-card)', borderRadius: 'var(--radius-xs)', fontSize: '0.72rem', fontWeight: 600, textAlign: 'center' }}>
+                              ✓ Observation Preserved
+                            </div>
+                            <div style={{ padding: '6px 8px', background: 'var(--bg-card)', borderRadius: 'var(--radius-xs)', fontSize: '0.72rem', fontWeight: 600, textAlign: 'center' }}>
+                              ✓ No Intelligence Signal Detected
+                            </div>
+                            <div style={{ padding: '6px 8px', background: 'var(--bg-card)', borderRadius: 'var(--radius-xs)', fontSize: '0.72rem', fontWeight: 600, textAlign: 'center' }}>
+                              ✓ No Network Context Generated
+                            </div>
+                          </div>
+                          <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', marginTop: '4px' }}>
+                            Event preserved strictly as a factual field observation. Human review remains available where applicable.
+                          </div>
                         </div>
                       )}
                     </div>
@@ -3972,7 +4280,7 @@ export default function App() {
             <div className="gov-card" style={{ padding: '18px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
                 <span className="provenance-tag provenance-derived" style={{ marginBottom: '2px' }}>
-                  IMMUTABLE SHA-256 MERKLE CHAIN LEDGER
+                  IMMUTABLE SHA-256 TAMPER-EVIDENT AUDIT TRAIL
                 </span>
                 <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)' }}>
                   Cryptographic Audit Trail & Tamper Verification
@@ -4042,7 +4350,7 @@ export default function App() {
             <div className="gov-card" style={{ padding: '20px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
                 <h4 style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--text-primary)', textTransform: 'uppercase' }}>
-                  Audit Ledger Entries ({auditLogs.length})
+                  Tamper-Evident Audit Trail Entries ({auditLogs.length})
                 </h4>
                 <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
                   Requester: {currentUser.userId} ({currentUser.role})
