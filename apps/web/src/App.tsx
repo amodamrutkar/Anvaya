@@ -909,7 +909,14 @@ export default function App() {
                   }}
                 >
                   {DEMO_USERS.map((u) => (
-                    <option key={u.userId} value={u.userId}>
+                    <option
+                      key={u.userId}
+                      value={u.userId}
+                      style={{
+                        backgroundColor: theme === 'light' ? '#ffffff' : '#0d1527',
+                        color: theme === 'light' ? '#0f172a' : '#f8fafc'
+                      }}
+                    >
                       {u.displayName}
                     </option>
                   ))}
