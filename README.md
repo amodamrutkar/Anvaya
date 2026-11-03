@@ -1,4 +1,4 @@
-# Sutradhar
+# Anvay
 
 > **Multi-agency financial intelligence and entity-resolution platform.**
 > All data is entirely synthetic. No real person, agency or case is represented.
