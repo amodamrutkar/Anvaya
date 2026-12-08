@@ -47,7 +47,9 @@ type TabType = 'overview' | 'entities' | 'graph' | 'mule' | 'federated' | 'revie
 interface InteractiveNode {
   id: string;
   label: string;
+  nodeType: string;
   role: string;
+  isCandidateRole?: boolean;
   agency: string;
   x: number;
   y: number;
@@ -55,106 +57,183 @@ interface InteractiveNode {
   isBridge?: boolean;
   score?: number;
   details: string;
+  relationshipToFocal?: string;
+  evidenceTier?: string;
+  provenanceRecords?: string[];
+  reviewStatus?: string;
 }
 
 interface DynamicEdge {
+  id?: string;
   from: string;
   to: string;
   label?: string;
   weight: number;
+  strength?: string;
+  evidence?: string[];
+  provenance?: Record<string, any>;
+}
+
+function formatRoleReason(reason: string | { text?: string } | unknown): string {
+  if (typeof reason === 'string') return reason;
+  if (reason && typeof reason === 'object' && 'text' in reason && typeof (reason as any).text === 'string') {
+    return (reason as any).text;
+  }
+  return '';
+}
+
+function getNodeColor(nodeType: string, role: string, isBridge: boolean, isFocal: boolean): string {
+  if (isFocal) return '#eab308';
+  if (isBridge) return '#c59b27';
+  if (role.includes('KINGPIN') || role.includes('CONTROLLER')) return '#dc2626';
+  if (role.includes('RECRUITER') || role.includes('BROKER')) return '#d97706';
+  if (role.includes('DECEIVED')) return '#16a34a';
+  if (nodeType === 'CASE') return '#7c3aed';
+  if (nodeType === 'ACCOUNT' || nodeType === 'TRANSACTION') return '#0891b2';
+  if (nodeType === 'PHONE') return '#0d9488';
+  if (nodeType === 'VEHICLE') return '#4f46e5';
+  if (nodeType === 'ADDRESS') return '#64748b';
+  return '#2563eb';
 }
 
 function buildDynamicGraph(
-  commDetail: CommunityDetail | null,
-  selectedComm: Community | null,
+  rawNodesInput: any[],
+  rawEdgesInput: any[],
+  focalId: string | null,
   rolesList: RoleAssignment[],
-  bridgesList: BridgeEntity[]
+  bridgesList: BridgeEntity[],
+  contextLabel: string
 ): { nodes: InteractiveNode[]; edges: DynamicEdge[] } {
-  const rawNodes = commDetail?.nodes || [];
-  const rawEdges = commDetail?.edges || [];
-  const memberIds = (commDetail?.entity_ids || (selectedComm as any)?.members || []).slice(0, 16);
-
-  let targetNodes: { id: string; label?: string; type?: string }[] = [];
-  if (rawNodes.length > 0) {
-    targetNodes = rawNodes.slice(0, 16);
-  } else if (memberIds.length > 0) {
-    targetNodes = memberIds.map((m: string) => ({ id: m, label: m, type: 'PERSON' }));
-  }
-
-  if (targetNodes.length === 0) {
+  const rawNodes = (rawNodesInput || []).slice(0, 32);
+  if (rawNodes.length === 0) {
     return { nodes: [], edges: [] };
   }
 
-  const centerX = 350;
-  const centerY = 200;
-  const radius = Math.min(150, 60 + targetNodes.length * 10);
+  const centerX = 430;
+  const centerY = 260;
 
-  const nodes: InteractiveNode[] = targetNodes.map((n, i) => {
-    const angle = (2 * Math.PI * i) / targetNodes.length - Math.PI / 2;
-    const x = Math.round(centerX + radius * Math.cos(angle));
-    const y = Math.round(centerY + radius * Math.sin(angle));
+  // Build adjacency for 1-hop vs 2-hop placement around focalId (or PERSON nodes in community mode)
+  const directNeighborIds = new Set<string>();
+  if (focalId) {
+    for (const e of rawEdgesInput || []) {
+      const src = e.source || e.from;
+      const tgt = e.target || e.to;
+      if (src === focalId && tgt) directNeighborIds.add(tgt);
+      if (tgt === focalId && src) directNeighborIds.add(src);
+    }
+  }
 
-    const roleObj = rolesList.find((r) => r.entity_id === n.id);
-    const bridgeObj = bridgesList.find((b) => b.entity_id === n.id);
+  const centerNodes = focalId
+    ? rawNodes.filter((n) => (n.id || n.entity_id) === focalId)
+    : [];
+  const innerNodes = focalId
+    ? rawNodes.filter((n) => {
+        const nid = n.id || n.entity_id;
+        return nid !== focalId && directNeighborIds.has(nid);
+      })
+    : rawNodes.filter((n) => (n.type || n.entity_type || 'PERSON') === 'PERSON');
+  const outerNodes = focalId
+    ? rawNodes.filter((n) => {
+        const nid = n.id || n.entity_id;
+        return nid !== focalId && !directNeighborIds.has(nid);
+      })
+    : rawNodes.filter((n) => (n.type || n.entity_type || 'PERSON') !== 'PERSON');
+
+  const positioned = new Map<string, { x: number; y: number }>();
+  for (const n of centerNodes) {
+    positioned.set(n.id || n.entity_id, { x: centerX, y: centerY });
+  }
+  const innerRadius = centerNodes.length > 0 ? 120 : (outerNodes.length > 0 ? 95 : 145);
+  innerNodes.forEach((n, i) => {
+    const angle = (2 * Math.PI * i) / Math.max(1, innerNodes.length) - Math.PI / 2;
+    positioned.set(n.id || n.entity_id, {
+      x: Math.round(centerX + innerRadius * Math.cos(angle)),
+      y: Math.round(centerY + innerRadius * Math.sin(angle)),
+    });
+  });
+  const outerRadius = 208;
+  outerNodes.forEach((n, i) => {
+    const angle = (2 * Math.PI * i) / Math.max(1, outerNodes.length) - Math.PI / 2 + 0.25;
+    positioned.set(n.id || n.entity_id, {
+      x: Math.round(centerX + outerRadius * Math.cos(angle)),
+      y: Math.round(centerY + outerRadius * Math.sin(angle)),
+    });
+  });
+
+  const nodes: InteractiveNode[] = rawNodes.map((n) => {
+    const nid = n.id || n.entity_id;
+    const ntype = n.type || n.entity_type || 'PERSON';
+    const pos = positioned.get(nid) || { x: centerX, y: centerY };
+    const roleObj = rolesList.find((r) => r.entity_id === nid);
+    const bridgeObj = bridgesList.find((b) => (b.node_id || b.entity_id) === nid);
     const isBridge = !!bridgeObj;
+    const isFocal = !!focalId && nid === focalId;
 
-    let role = roleObj?.role || (n.type === 'CASE' ? 'LINKED_CASE' : isBridge ? 'CROSS_CRIME_BROKER' : 'NETWORK_MEMBER');
-    let color = '#2563eb';
-    if (isBridge) color = '#c59b27';
-    else if (role.includes('KINGPIN') || role.includes('CONTROLLER')) color = '#dc2626';
-    else if (role.includes('RECRUITER') || role.includes('BROKER')) color = '#d97706';
-    else if (role.includes('DECEIVED')) color = '#16a34a';
-    else if (n.type === 'CASE') color = '#7c3aed';
+    const role = roleObj?.role || (ntype !== 'PERSON' ? ntype : isBridge ? 'CROSS_CRIME_BROKER' : 'NETWORK_MEMBER');
+    const isCandidateRole = role.includes('CANDIDATE') || role === 'BROKER' || role === 'RECRUITER' || role === 'CONTROLLER';
+    const roleReasonText = roleObj?.reasons?.map(formatRoleReason).filter(Boolean).join('; ');
+
+    // Find connecting edges to focal node for relationship context
+    const relEdges = (rawEdgesInput || []).filter((e) => {
+      const src = e.source || e.from;
+      const tgt = e.target || e.to;
+      if (focalId && !isFocal) {
+        return (src === focalId && tgt === nid) || (tgt === focalId && src === nid);
+      }
+      return src === nid || tgt === nid;
+    });
+
+    const relType = isFocal
+      ? 'FOCAL_ENTITY'
+      : relEdges.length > 0
+      ? relEdges.map((e) => e.type || 'LINK').join(', ')
+      : focalId
+      ? 'INDIRECT_2_HOP'
+      : 'COMMUNITY_MEMBER';
+
+    const evidenceList = Array.from(
+      new Set(relEdges.flatMap((e) => (Array.isArray(e.evidence) ? e.evidence : [])))
+    );
+    const tier = relEdges[0]?.strength || (ntype === 'ADDRESS' ? 'WEAK' : undefined);
 
     return {
-      id: n.id,
-      label: n.label || n.id,
+      id: nid,
+      label: n.label || n.canonical_name || nid,
+      nodeType: ntype,
       role,
-      agency: (n as any).agency || 'STATE_POLICE',
-      x,
-      y,
-      color,
+      isCandidateRole,
+      agency: n.attributes?.agency || (Array.isArray(n.agencies) ? n.agencies.join(', ') : '') || 'MULTI_AGENCY',
+      x: pos.x,
+      y: pos.y,
+      color: getNodeColor(ntype, role, isBridge, isFocal),
       isBridge,
-      score: roleObj?.score || (isBridge ? 0.88 : 0.75),
+      score: roleObj?.score ?? relEdges[0]?.confidence ?? (isBridge ? bridgeObj?.score : undefined),
       details:
-        roleObj?.reasons?.map((r) => r.text).join('; ') ||
-        bridgeObj?.crime_types?.join(' ⟷ ') ||
-        `Entity in community ${selectedComm?.community_id || ''}`
+        roleReasonText ||
+        (bridgeObj?.crime_types?.length ? `Cross-domain link: ${bridgeObj.crime_types.join(' ⟷ ')}` : '') ||
+        `${ntype} node in ${contextLabel}`,
+      relationshipToFocal: relType,
+      evidenceTier: tier,
+      provenanceRecords: evidenceList.length > 0 ? evidenceList : roleObj?.evidence_record_ids,
+      reviewStatus: isCandidateRole ? 'Candidate structural role — requires investigator review' : n.attributes?.status || 'ACTIVE',
     };
   });
 
   const nodeIds = new Set(nodes.map((n) => n.id));
   const edges: DynamicEdge[] = [];
-
-  for (const e of rawEdges) {
-    const fromId = (e as any).source || (e as any).from;
-    const toId = (e as any).target || (e as any).to;
+  for (const e of rawEdgesInput || []) {
+    const fromId = e.source || e.from;
+    const toId = e.target || e.to;
     if (nodeIds.has(fromId) && nodeIds.has(toId)) {
       edges.push({
+        id: e.id || e.edge_id,
         from: fromId,
         to: toId,
         label: e.type || 'LINK',
-        weight: e.confidence || 0.85
-      });
-    }
-  }
-
-  // If no raw edges provided in fixture detail, connect adjacent nodes in ring
-  if (edges.length === 0 && nodes.length > 1) {
-    for (let i = 0; i < nodes.length - 1; i++) {
-      edges.push({
-        from: nodes[i].id,
-        to: nodes[i + 1].id,
-        label: 'CO-OCCURRENCE',
-        weight: 0.8
-      });
-    }
-    if (nodes.length > 2) {
-      edges.push({
-        from: nodes[nodes.length - 1].id,
-        to: nodes[0].id,
-        label: 'CO-OCCURRENCE',
-        weight: 0.75
+        weight: e.confidence ?? (e.strength === 'STRONG' ? 0.95 : e.strength === 'MEDIUM' ? 0.75 : 0.45),
+        strength: e.strength,
+        evidence: e.evidence || [],
+        provenance: e.provenance,
       });
     }
   }
@@ -204,16 +283,22 @@ export default function App() {
   const [selectedEntityLinks, setSelectedEntityLinks] = useState<EntityLink[]>([]);
 
   // Graph state
+  const [graphMode, setGraphMode] = useState<'entity' | 'community'>('community');
+  const [activeGraphEntityId, setActiveGraphEntityId] = useState<string | null>(null);
+  const [activeGraphEntityName, setActiveGraphEntityName] = useState<string | null>(null);
+  const [entityNeighborhood, setEntityNeighborhood] = useState<NeighborhoodGraph | null>(null);
+  const [graphLoadError, setGraphLoadError] = useState<string | null>(null);
   const [communities, setCommunities] = useState<Community[]>([]);
   const [selectedCommunity, setSelectedCommunity] = useState<Community | null>(null);
   const [communityDetail, setCommunityDetail] = useState<CommunityDetail | null>(null);
   const [roles, setRoles] = useState<RoleAssignment[]>([]);
   const [bridges, setBridges] = useState<BridgeEntity[]>([]);
-  const [pathFrom, setPathFrom] = useState('ENT-0002');
-  const [pathTo, setPathTo] = useState('CASE-SPO-000001');
+  const [pathFrom, setPathFrom] = useState('P-000007');
+  const [pathTo, setPathTo] = useState('CASE-SPO-000007');
   const [pathResult, setPathResult] = useState<GraphPathResponse | null>(null);
   const [inspectedGraphNode, setInspectedGraphNode] = useState<InteractiveNode | null>(null);
   const [inspectedNeighborhood, setInspectedNeighborhood] = useState<NeighborhoodGraph | null>(null);
+  const [inspectedEdge, setInspectedEdge] = useState<DynamicEdge | null>(null);
 
   // Mule chains state
   const [muleChains, setMuleChains] = useState<MuleChain[]>([]);
@@ -352,22 +437,41 @@ export default function App() {
   }
 
   // 2. Graph & Communities Handlers
+  async function loadEntityNetwork(entityId: string) {
+    setGraphLoadError(null);
+    try {
+      const nb = await api.getNeighborhood(entityId, 2, currentUser.userId);
+      setEntityNeighborhood(nb);
+      setPathFrom(nb.resolved_node_id || entityId);
+    } catch (err: any) {
+      setEntityNeighborhood(null);
+      setGraphLoadError(err?.message || `Unable to load network for ${entityId}`);
+    }
+  }
+
   async function loadGraphData() {
     setLoading(true);
+    setGraphLoadError(null);
     try {
-      const [commData, bridgeData] = await Promise.all([
+      const [commData, bridgeData, rolesData] = await Promise.all([
         api.getCommunities(currentUser.userId),
-        api.getBridges(currentUser.userId).catch(() => [])
+        api.getBridges(currentUser.userId).catch(() => []),
+        api.getRoles(undefined, currentUser.userId).catch(() => [])
       ]);
       setCommunities(commData);
       setBridges(bridgeData || []);
-      if (commData.length > 0) {
-        handleSelectCommunity(commData[0]);
+      setRoles(rolesData || []);
+
+      if (graphMode === 'entity' && activeGraphEntityId) {
+        await loadEntityNetwork(activeGraphEntityId);
+      } else if (commData.length > 0) {
+        await handleSelectCommunity(commData[0]);
         if (!dossierCommunityId) {
           setDossierCommunityId(commData[0].community_id);
         }
       }
     } catch (err: any) {
+      setGraphLoadError(err.message);
       showNotification(err.message, 'error');
     } finally {
       setLoading(false);
@@ -376,33 +480,34 @@ export default function App() {
 
   async function handleSelectCommunity(comm: Community) {
     setSelectedCommunity(comm);
+    setGraphLoadError(null);
     try {
       const [detail, rolesData] = await Promise.all([
-        api.getCommunity(comm.community_id, currentUser.userId).catch(() => null),
+        api.getCommunity(comm.community_id, currentUser.userId),
         api.getRoles(comm.community_id, currentUser.userId).catch(() => [])
       ]);
       setCommunityDetail(detail);
       setRoles(rolesData || []);
 
-      // If graph has nodes, pick valid default endpoints for path finder if currently unset
       const members = comm.members || detail?.entity_ids || [];
       if (members.length >= 2) {
-        if (!pathFrom || pathFrom === 'P-000045') setPathFrom(members[0]);
-        if (!pathTo || pathTo === 'P-000102') setPathTo(members[1]);
+        setPathFrom(members[0]);
+        setPathTo(members[1]);
       }
     } catch (err: any) {
-      console.error('Community detail error:', err);
+      setGraphLoadError(err?.message || `Unable to load community ${comm.community_id}`);
     }
   }
 
   async function handleInspectGraphNode(node: InteractiveNode) {
     setInspectedGraphNode(node);
+    setInspectedEdge(null);
     try {
       const nb = await api.getNeighborhood(node.id, 2, currentUser.userId);
       setInspectedNeighborhood(nb);
     } catch (err: any) {
-      console.warn('Neighborhood query notice:', err);
       setInspectedNeighborhood(null);
+      showNotification(err?.message || `Unable to inspect neighborhood for ${node.id}`, 'info');
     }
   }
 
@@ -1869,6 +1974,12 @@ export default function App() {
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <button
                           onClick={() => {
+                            setActiveGraphEntityId(selectedEntityDetail.entity_id);
+                            setActiveGraphEntityName(selectedEntityDetail.canonical_name);
+                            setGraphMode('entity');
+                            setInspectedGraphNode(null);
+                            setInspectedNeighborhood(null);
+                            setInspectedEdge(null);
                             setActiveTab('graph');
                           }}
                           style={{
@@ -1994,8 +2105,11 @@ export default function App() {
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', overflowY: 'auto', flex: 1 }}>
                   {selectedEntityLinks.length === 0 ? (
-                    <div style={{ padding: '20px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.8rem' }}>
-                      No resolved links for this entity in active snapshot.
+                    <div style={{ padding: '20px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.8rem', lineHeight: 1.5 }}>
+                      Single-record entity (no cross-record ER merge links required).
+                      <div style={{ marginTop: '6px', fontSize: '0.73rem' }}>
+                        Click <strong>Explore Network Graph →</strong> to inspect connected cases, phones, accounts, and vehicles.
+                      </div>
                     </div>
                   ) : (
                     selectedEntityLinks.map((lnk) => (
@@ -2147,30 +2261,81 @@ export default function App() {
               </div>
             </div>
 
-            {/* Communities Overview Bar */}
-            {communities.length > 0 && (
-              <div style={{ padding: '10px 16px', background: 'var(--bg-card)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-xs)', display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
-                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--accent-gold)' }}>COMMUNITIES IN REPOSITORY ({communities.length}):</span>
-                {communities.map(c => (
-                  <button
-                    key={c.community_id}
-                    onClick={() => handleSelectCommunity(c)}
-                    style={{
-                      background: selectedCommunity?.community_id === c.community_id ? 'var(--bg-selected)' : 'transparent',
-                      border: selectedCommunity?.community_id === c.community_id ? '1.5px solid var(--border-selected)' : '1px solid var(--border-medium)',
-                      borderRadius: 'var(--radius-xs)',
-                      padding: '4px 10px',
-                      color: selectedCommunity?.community_id === c.community_id ? 'var(--text-selected)' : 'var(--text-secondary)',
-                      fontSize: '0.72rem',
-                      cursor: 'pointer'
-                    }}
-                  >
-                    <strong>{c.community_id}</strong> ({c.crime_types?.join(', ') || 'Extortion / Cyber'})
-                    {communityDetail?.community_id === c.community_id && communityDetail.nodes ? ` • ${communityDetail.nodes.length} nodes` : ''}
-                  </button>
-                ))}
+            {/* Mode Switcher & Communities Overview Bar */}
+            <div style={{ padding: '10px 16px', background: 'var(--bg-card)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-xs)', display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'space-between' }}>
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                <button
+                  onClick={() => {
+                    setGraphMode('entity');
+                    setInspectedGraphNode(null);
+                    setInspectedEdge(null);
+                    const targetId = activeGraphEntityId || selectedEntityDetail?.entity_id || selectedEntity?.entity_id;
+                    if (targetId) {
+                      setActiveGraphEntityId(targetId);
+                      setActiveGraphEntityName(activeGraphEntityName || selectedEntityDetail?.canonical_name || selectedEntity?.canonical_name || targetId);
+                      loadEntityNetwork(targetId);
+                    }
+                  }}
+                  style={{
+                    background: graphMode === 'entity' ? 'var(--bg-selected)' : 'transparent',
+                    border: graphMode === 'entity' ? '1.5px solid var(--border-selected)' : '1px solid var(--border-medium)',
+                    borderRadius: 'var(--radius-xs)',
+                    padding: '5px 12px',
+                    color: graphMode === 'entity' ? 'var(--text-selected)' : 'var(--text-secondary)',
+                    fontSize: '0.74rem',
+                    fontWeight: 700,
+                    cursor: 'pointer'
+                  }}
+                >
+                  Entity Network {activeGraphEntityName ? `(${activeGraphEntityName})` : activeGraphEntityId ? `(${activeGraphEntityId})` : ''}
+                </button>
+                <button
+                  onClick={() => {
+                    setGraphMode('community');
+                    setInspectedGraphNode(null);
+                    setInspectedEdge(null);
+                    if (communities.length > 0 && !selectedCommunity) {
+                      handleSelectCommunity(communities[0]);
+                    }
+                  }}
+                  style={{
+                    background: graphMode === 'community' ? 'var(--bg-selected)' : 'transparent',
+                    border: graphMode === 'community' ? '1.5px solid var(--border-selected)' : '1px solid var(--border-medium)',
+                    borderRadius: 'var(--radius-xs)',
+                    padding: '5px 12px',
+                    color: graphMode === 'community' ? 'var(--text-selected)' : 'var(--text-secondary)',
+                    fontSize: '0.74rem',
+                    fontWeight: 700,
+                    cursor: 'pointer'
+                  }}
+                >
+                  Community View ({communities.length})
+                </button>
               </div>
-            )}
+
+              {graphMode === 'community' && communities.length > 0 && (
+                <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                  {communities.map(c => (
+                    <button
+                      key={c.community_id}
+                      onClick={() => handleSelectCommunity(c)}
+                      style={{
+                        background: selectedCommunity?.community_id === c.community_id ? 'var(--bg-selected)' : 'transparent',
+                        border: selectedCommunity?.community_id === c.community_id ? '1.5px solid var(--border-selected)' : '1px solid var(--border-medium)',
+                        borderRadius: 'var(--radius-xs)',
+                        padding: '4px 10px',
+                        color: selectedCommunity?.community_id === c.community_id ? 'var(--text-selected)' : 'var(--text-secondary)',
+                        fontSize: '0.72rem',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      <strong>{c.community_id}</strong> ({c.crime_types?.join(', ') || 'Network'})
+                      {communityDetail?.community_id === c.community_id && communityDetail.nodes ? ` • ${communityDetail.nodes.length} nodes` : ''}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
 
             {/* Main Interactive Network Grid */}
             <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr', gap: '16px' }}>
@@ -2178,16 +2343,54 @@ export default function App() {
               <div className="gov-card" style={{ padding: '18px', display: 'flex', flexDirection: 'column' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                   <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
-                    INTERACTIVE NETWORK TOPOLOGY ({selectedCommunity?.community_id || 'COMMUNITY'})
+                    {graphMode === 'entity'
+                      ? `ENTITY EGO NETWORK (${activeGraphEntityName || activeGraphEntityId || 'NONE SELECTED'})`
+                      : `COMMUNITY SUBGRAPH (${selectedCommunity?.community_id || 'COMMUNITY'})`}
                   </span>
                   <span style={{ fontSize: '0.7rem', color: 'var(--accent-gold)' }}>
-                    Click node to inspect neighborhood intelligence
+                    Click node or edge to inspect evidence
                   </span>
                 </div>
 
                 {(() => {
-                  const dynamicGraph = buildDynamicGraph(communityDetail, selectedCommunity, roles, bridges);
-                  if (dynamicGraph.nodes.length === 0) {
+                  if (graphLoadError) {
+                    return (
+                      <div style={{
+                        height: '420px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        background: 'var(--bg-subtle)',
+                        borderRadius: 'var(--radius-xs)',
+                        border: '1px solid var(--border-subtle)',
+                        color: 'var(--status-danger-text)',
+                        fontSize: '0.8rem',
+                        padding: '20px',
+                        textAlign: 'center'
+                      }}>
+                        <strong>Unable to load network data</strong>
+                        <span style={{ marginTop: '6px', color: 'var(--text-muted)' }}>{graphLoadError}</span>
+                      </div>
+                    );
+                  }
+
+                  const rawNodes = graphMode === 'entity'
+                    ? (entityNeighborhood?.nodes || [])
+                    : (communityDetail?.nodes || []);
+                  const rawEdges = graphMode === 'entity'
+                    ? (entityNeighborhood?.edges || [])
+                    : (communityDetail?.edges || []);
+                  const focalId = graphMode === 'entity'
+                    ? (entityNeighborhood?.resolved_node_id || activeGraphEntityId)
+                    : null;
+                  const ctxLabel = graphMode === 'entity'
+                    ? (activeGraphEntityId || 'entity network')
+                    : (selectedCommunity?.community_id || 'community');
+
+                  const dynamicGraph = buildDynamicGraph(rawNodes, rawEdges, focalId, roles, bridges, ctxLabel);
+
+                  if (graphMode === 'entity' && !activeGraphEntityId) {
                     return (
                       <div style={{
                         height: '420px',
@@ -2200,7 +2403,37 @@ export default function App() {
                         color: 'var(--text-muted)',
                         fontSize: '0.8rem'
                       }}>
-                        No graph entities available for this community snapshot.
+                        Select an entity in Entity Intelligence and click "Explore Network Graph →" to inspect its ego network.
+                      </div>
+                    );
+                  }
+
+                  if (dynamicGraph.nodes.length === 0 || (graphMode === 'entity' && dynamicGraph.edges.length === 0)) {
+                    return (
+                      <div style={{
+                        height: '420px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        background: 'var(--bg-subtle)',
+                        borderRadius: 'var(--radius-xs)',
+                        border: '1px solid var(--border-subtle)',
+                        color: 'var(--text-muted)',
+                        fontSize: '0.8rem',
+                        padding: '20px',
+                        textAlign: 'center'
+                      }}>
+                        <strong>
+                          {graphMode === 'entity'
+                            ? `No graph relationships found for ${activeGraphEntityName || activeGraphEntityId}.`
+                            : 'No graph entities available for this community snapshot.'}
+                        </strong>
+                        {graphMode === 'entity' && (
+                          <span style={{ marginTop: '6px', fontSize: '0.72rem' }}>
+                            This entity has 0 connected edges in the operational knowledge graph (isolated record).
+                          </span>
+                        )}
                       </div>
                     );
                   }
@@ -2209,13 +2442,13 @@ export default function App() {
                     <div style={{
                       position: 'relative',
                       width: '100%',
-                      height: '420px',
+                      height: '480px',
                       background: 'var(--bg-subtle)',
                       borderRadius: 'var(--radius-xs)',
                       border: '1px solid var(--border-subtle)',
                       overflow: 'hidden'
                     }}>
-                      <svg width="100%" height="100%" viewBox="0 0 700 400" style={{ display: 'block' }}>
+                      <svg width="100%" height="100%" viewBox="0 0 860 520" style={{ display: 'block' }}>
                         {/* Background Grid */}
                         <defs>
                           <pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse">
@@ -2229,17 +2462,40 @@ export default function App() {
                           const source = dynamicGraph.nodes.find((n) => n.id === edge.from);
                           const target = dynamicGraph.nodes.find((n) => n.id === edge.to);
                           if (!source || !target) return null;
+                          const midX = (source.x + target.x) / 2;
+                          const midY = (source.y + target.y) / 2;
+                          const isEdgeSelected = inspectedEdge?.id && inspectedEdge.id === edge.id;
                           return (
-                            <g key={idx}>
+                            <g
+                              key={edge.id || idx}
+                              onClick={() => {
+                                setInspectedEdge(edge);
+                                setInspectedGraphNode(null);
+                              }}
+                              style={{ cursor: 'pointer' }}
+                            >
                               <line
                                 x1={source.x}
                                 y1={source.y}
                                 x2={target.x}
                                 y2={target.y}
-                                stroke={edge.weight > 0.85 ? 'var(--accent-gold)' : 'rgba(148, 163, 184, 0.3)'}
-                                strokeWidth={edge.weight > 0.85 ? 2.5 : 1.5}
-                                strokeDasharray={edge.weight > 0.85 ? 'none' : '4,4'}
+                                stroke={isEdgeSelected ? '#ffffff' : edge.strength === 'STRONG' ? 'var(--accent-gold)' : 'rgba(148, 163, 184, 0.45)'}
+                                strokeWidth={isEdgeSelected ? 3 : edge.strength === 'STRONG' ? 2.0 : 1.3}
+                                strokeOpacity={isEdgeSelected ? 1 : 0.78}
+                                strokeDasharray={edge.strength === 'WEAK' ? '4,4' : 'none'}
                               />
+                              {edge.label && (isEdgeSelected || dynamicGraph.edges.length <= 8) && (
+                                <text
+                                  x={midX}
+                                  y={midY - 4}
+                                  fill={isEdgeSelected ? 'var(--text-primary)' : 'var(--text-muted)'}
+                                  fontSize="7.5"
+                                  fontWeight="700"
+                                  textAnchor="middle"
+                                >
+                                  {edge.label}
+                                </text>
+                              )}
                             </g>
                           );
                         })}
@@ -2291,21 +2547,21 @@ export default function App() {
                               {/* Label */}
                               <text
                                 x={node.x}
-                                y={node.y + 24}
+                                y={node.y + 23}
                                 fill="var(--text-primary)"
-                                fontSize="10"
+                                fontSize="9.5"
                                 fontWeight="700"
                                 textAnchor="middle"
                               >
-                                {node.label.length > 18 ? `${node.label.slice(0, 16)}…` : node.label}
+                                {node.label.length > 15 ? `${node.label.slice(0, 14)}…` : node.label}
                               </text>
 
-                              {/* Role tag */}
+                              {/* Role / Type tag */}
                               <text
                                 x={node.x}
                                 y={node.y + 34}
                                 fill={node.isBridge ? 'var(--accent-gold)' : 'var(--text-muted)'}
-                                fontSize="7"
+                                fontSize="6.8"
                                 fontWeight="600"
                                 textAnchor="middle"
                               >
@@ -2319,26 +2575,84 @@ export default function App() {
                   );
                 })()}
 
+                {/* Edge Inspector Card */}
+                {inspectedEdge && (
+                  <div style={{ marginTop: '12px', padding: '12px', borderRadius: 'var(--radius-xs)', background: 'var(--bg-subtle)', border: '1px solid var(--border-subtle)' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <span style={{ fontWeight: 800, fontSize: '0.82rem', color: 'var(--text-primary)' }}>
+                        Relationship: {inspectedEdge.label || 'LINK'}
+                      </span>
+                      <span style={{ fontSize: '0.68rem', color: 'var(--accent-gold)', fontWeight: 700 }}>
+                        {inspectedEdge.strength || 'N/A'} TIER • CONFIDENCE {(inspectedEdge.weight ?? 1.0).toFixed(2)}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: '0.73rem', color: 'var(--text-secondary)', marginTop: '4px', fontFamily: 'var(--font-mono)' }}>
+                      {inspectedEdge.from} ──► {inspectedEdge.to}
+                    </div>
+                    {inspectedEdge.evidence && inspectedEdge.evidence.length > 0 && (
+                      <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', marginTop: '4px' }}>
+                        <strong>Provenance / Evidence Records:</strong> {inspectedEdge.evidence.join(', ')}
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {/* Node Inspector Card */}
                 {inspectedGraphNode && (
-                  <div style={{ marginTop: '12px', padding: '12px', borderRadius: 'var(--radius-xs)', background: 'var(--bg-subtle)', border: '1px solid var(--border-subtle)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <div style={{ marginTop: '12px', padding: '12px', borderRadius: 'var(--radius-xs)', background: 'var(--bg-subtle)', border: '1px solid var(--border-subtle)', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px' }}>
+                    <div style={{ flex: 1 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                         <span style={{ fontWeight: 800, fontSize: '0.85rem', color: 'var(--text-primary)' }}>{inspectedGraphNode.label}</span>
+                        <span className="entity-type-badge">{inspectedGraphNode.nodeType}</span>
                         <span style={{ fontSize: '0.7rem', padding: '2px 6px', borderRadius: '2px', background: inspectedGraphNode.isBridge ? 'var(--bg-gold-subtle)' : 'var(--bg-tertiary)', color: inspectedGraphNode.isBridge ? 'var(--accent-gold-light)' : 'var(--accent-blue)', fontWeight: 700 }}>
                           {inspectedGraphNode.role}
                         </span>
-                        <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>ID: {inspectedGraphNode.id}</span>
+                        <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>ID: {inspectedGraphNode.id}</span>
                       </div>
+                      {inspectedGraphNode.isCandidateRole && (
+                        <div style={{ marginTop: '6px', fontSize: '0.71rem', color: 'var(--accent-gold)', fontWeight: 700 }}>
+                          Candidate structural role — requires investigator review.
+                        </div>
+                      )}
                       <p style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', marginTop: '4px' }}>
                         {inspectedGraphNode.details}
                       </p>
-                      {inspectedNeighborhood && (
-                        <div style={{ marginTop: '4px', fontSize: '0.7rem', color: 'var(--accent-gold)' }}>
-                          Neighborhood: {inspectedNeighborhood.nodes.length} connected entities • {inspectedNeighborhood.edges.length} graph links
+                      <div style={{ marginTop: '4px', fontSize: '0.71rem', color: 'var(--text-secondary)', display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
+                        {inspectedGraphNode.relationshipToFocal && (
+                          <span><strong>Relationship:</strong> {inspectedGraphNode.relationshipToFocal}</span>
+                        )}
+                        {inspectedGraphNode.evidenceTier && (
+                          <span><strong>Evidence Tier:</strong> {inspectedGraphNode.evidenceTier}</span>
+                        )}
+                        {inspectedGraphNode.reviewStatus && (
+                          <span><strong>Status:</strong> {inspectedGraphNode.reviewStatus}</span>
+                        )}
+                      </div>
+                      {inspectedGraphNode.provenanceRecords && inspectedGraphNode.provenanceRecords.length > 0 && (
+                        <div style={{ marginTop: '4px', fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+                          <strong>Provenance Records:</strong> {inspectedGraphNode.provenanceRecords.join(', ')}
                         </div>
                       )}
-                      <div style={{ marginTop: '6px', display: 'flex', gap: '6px' }}>
+                      {inspectedNeighborhood && (
+                        <div style={{ marginTop: '4px', fontSize: '0.7rem', color: 'var(--accent-gold)' }}>
+                          Neighborhood: {inspectedNeighborhood.nodes.length} connected nodes • {inspectedNeighborhood.edges.length} graph edges
+                        </div>
+                      )}
+                      <div style={{ marginTop: '8px', display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                        {inspectedGraphNode.nodeType === 'PERSON' && inspectedGraphNode.id !== activeGraphEntityId && (
+                          <button
+                            onClick={() => {
+                              setActiveGraphEntityId(inspectedGraphNode.id);
+                              setActiveGraphEntityName(inspectedGraphNode.label);
+                              setGraphMode('entity');
+                              setInspectedEdge(null);
+                              loadEntityNetwork(inspectedGraphNode.id);
+                            }}
+                            style={{ padding: '2px 8px', fontSize: '0.68rem', background: 'var(--bg-gold-subtle)', border: '1px solid var(--accent-gold)', color: 'var(--accent-gold-light)', borderRadius: 'var(--radius-xs)', cursor: 'pointer', fontWeight: 700 }}
+                          >
+                            View Ego Network →
+                          </button>
+                        )}
                         <button
                           onClick={() => setPathFrom(inspectedGraphNode.id)}
                           style={{ padding: '2px 8px', fontSize: '0.68rem', background: 'var(--bg-secondary)', border: '1px solid var(--border-medium)', color: 'var(--text-primary)', borderRadius: 'var(--radius-xs)', cursor: 'pointer' }}
@@ -2354,10 +2668,10 @@ export default function App() {
                       </div>
                     </div>
 
-                    <div style={{ textAlign: 'right' }}>
-                      <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)' }}>CONFIDENCE SCORE</span>
+                    <div style={{ textAlign: 'right', minWidth: '80px' }}>
+                      <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)' }}>CONFIDENCE</span>
                       <div style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--accent-gold)', fontFamily: 'var(--font-mono)' }}>
-                        {inspectedGraphNode.score?.toFixed(2) || '0.85'}
+                        {inspectedGraphNode.score !== undefined ? inspectedGraphNode.score.toFixed(2) : 'N/A'}
                       </div>
                     </div>
                   </div>
@@ -2390,7 +2704,7 @@ export default function App() {
                         <div key={bi} style={{ padding: '8px 12px', borderRadius: 'var(--radius-xs)', background: 'var(--bg-subtle)', border: '1px solid rgba(197, 155, 39, 0.3)' }}>
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                             <span style={{ fontWeight: 700, fontSize: '0.78rem', color: 'var(--accent-gold-light)', fontFamily: 'var(--font-mono)' }}>
-                              {b.entity_id} ({b.linked_person})
+                              {b.node_id || b.entity_id} ({b.linked_person_ids?.join(', ') || b.linked_person || b.label || 'Cross-domain'})
                             </span>
                             <span style={{ fontSize: '0.68rem', color: 'var(--text-secondary)' }}>
                               {b.crime_types?.join(' ⟷ ') || 'Extortion + Cyber Fraud'}

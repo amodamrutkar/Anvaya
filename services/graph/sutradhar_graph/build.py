@@ -148,9 +148,7 @@ class GraphBuilder:
         self.kumbh_events = _read_jsonl(kumbh_file)
 
         # 4. Load ER clusters if available
-        is_v2 = "v2" in str(self.data_dir).lower()
         er_entities_file = self.er_dir / "entities.jsonl" if self.er_dir else None
-
         if er_entities_file and er_entities_file.exists():
             entities = _read_jsonl(er_entities_file)
             for ent in entities:
@@ -165,22 +163,24 @@ class GraphBuilder:
                 for mid in mids:
                     self.mention_to_entity[mid] = ent_id
 
-            if is_v2:
-                # Map mentions by (record_id, name) for V2 records
-                mentions_file = self.er_dir / "mentions.jsonl" if self.er_dir else None
-                if mentions_file and mentions_file.exists():
-                    mentions = _read_jsonl(mentions_file)
-                    for m in mentions:
-                        mid = m.get("mention_id")
-                        rid = m.get("record_id")
-                        nraw = m.get("name_raw")
-                        nnorm = m.get("name_norm")
-                        ent_id = self.mention_to_entity.get(mid)
-                        if ent_id:
-                            if rid and nraw:
-                                self.mention_to_entity[(rid, nraw.strip())] = ent_id
-                            if rid and nnorm:
-                                self.mention_to_entity[(rid, nnorm.strip())] = ent_id
+            # Map mentions by (record_id, name) across all dataset versions (v1 and v2)
+            mentions_file = self.er_dir / "mentions.jsonl" if self.er_dir else None
+            if mentions_file and mentions_file.exists():
+                mentions = _read_jsonl(mentions_file)
+                for m in sorted(mentions, key=lambda item: item.get("mention_id", "")):
+                    mid = m.get("mention_id")
+                    rid = m.get("record_id")
+                    nraw = m.get("name_raw")
+                    nnorm = m.get("name_norm")
+                    ent_id = self.mention_to_entity.get(mid)
+                    if ent_id and rid:
+                        if nraw:
+                            key_raw = (rid, nraw.strip())
+                            key_lower = (rid, nraw.strip().lower())
+                            self.mention_to_entity.setdefault(key_raw, ent_id)
+                            self.mention_to_entity.setdefault(key_lower, ent_id)
+                        if nnorm:
+                            self.mention_to_entity.setdefault((rid, nnorm.strip()), ent_id)
         else:
             # Fallback ER: group mentions by exact phone or normalized name
             self._provisional_entity_resolution()
@@ -224,8 +224,6 @@ class GraphBuilder:
     def build_graph(self) -> GraphData:
         """Construct graph nodes and edges from loaded dataset."""
         self.load_data()
-        is_v2 = "v2" in str(self.data_dir).lower()
-
         # Step A: Register Cases and Persons from Records
         for rec in self.records:
             rid = rec["record_id"]
@@ -257,15 +255,11 @@ class GraphBuilder:
                 name = acc.get("name", "Unknown Accused").strip()
                 mid = f"M-{rid}-{name}"
 
-                person_id = None
-                if is_v2:
-                    person_id = (
-                        self.mention_to_entity.get((rid, name))
-                        or self.mention_to_entity.get((rid, name.lower()))
-                        or self.mention_to_entity.get(mid)
-                    )
-                else:
-                    person_id = self.mention_to_entity.get(mid)
+                person_id = (
+                    self.mention_to_entity.get((rid, name))
+                    or self.mention_to_entity.get((rid, name.lower()))
+                    or self.mention_to_entity.get(mid)
+                )
 
                 if not person_id:
                     person_id = f"ENT-{len(self.nodes) + 1:04d}"

@@ -167,22 +167,27 @@ export interface Community {
 
 export interface GraphNode {
   id: string;
+  entity_id?: string;
   type?: string;
   label?: string;
+  canonical_name?: string;
   props?: Record<string, any>;
+  attributes?: Record<string, any>;
   agencies?: string[];
   crime_types?: string[];
 }
 
 export interface GraphEdge {
+  id?: string;
   edge_id?: string;
   source: string;
   target: string;
   type?: string;
-  strength?: 'STRONG' | 'WEAK' | string;
+  strength?: 'STRONG' | 'MEDIUM' | 'WEAK' | string;
   evidence?: string[];
   confidence?: number;
   weight?: number | null;
+  provenance?: Record<string, any>;
 }
 
 export interface RoleReason {
@@ -196,7 +201,7 @@ export interface RoleAssignment {
   community_id: string;
   role: 'BROKER' | 'KINGPIN_CANDIDATE' | 'RECRUITER' | 'CONTROLLER' | 'LIKELY_ORGANISER' | 'LIKELY_DECEIVED_HOLDER' | string;
   score: number;
-  reasons: RoleReason[];
+  reasons: (RoleReason | string)[];
   evidence_record_ids: string[];
 }
 
@@ -204,11 +209,15 @@ export interface CommunityDetail extends Community {
   nodes?: GraphNode[];
   edges?: GraphEdge[];
   roles?: RoleAssignment[];
+  role_disclaimer?: string;
 }
 
 export interface NeighborhoodGraph {
-  nodes: (Entity | GraphNode)[];
-  edges: (EntityLink | GraphEdge)[];
+  entity_id?: string;
+  resolved_node_id?: string;
+  hops?: number;
+  nodes: GraphNode[];
+  edges: GraphEdge[];
 }
 
 export interface GraphPathEdge {
@@ -231,12 +240,17 @@ export interface GraphPathResponse {
 }
 
 export interface BridgeEntity {
-  entity_id: string;
-  entity_type: string;
+  entity_id?: string;
+  node_id?: string;
+  entity_type?: string;
+  node_type?: string;
+  label?: string;
   communities: string[];
   crime_types: string[];
   linked_person?: string;
+  linked_person_ids?: string[];
   evidence_record_ids: string[];
+  score?: number;
 }
 
 // ─────────────────────────────────────────────────────────────

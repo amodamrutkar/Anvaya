@@ -62,3 +62,83 @@ async def test_roles_bridges_mules(client):
     r_mules = await client.get("/mule/chains", headers={"X-Demo-User": "analyst1"})
     assert r_mules.status_code == 200
     assert isinstance(r_mules.json(), list)
+
+
+@pytest.mark.asyncio
+async def test_distinct_entity_neighborhoods_and_bounds(client):
+    """Verify P-000007, P-000003, and P-000001 return distinct entity-specific graphs."""
+    headers = {"X-Demo-User": "analyst1"}
+
+    store = get_store()
+    store.entities["P-ISO-TEST"] = {
+        "entity_id": "P-ISO-TEST",
+        "entity_type": "PERSON",
+        "canonical_name": "Isolated Citizen",
+        "agencies": ["STATE_POLICE"],
+        "districts": ["Thane"],
+        "record_ids": [],
+        "status": "ACTIVE",
+    }
+    try:
+        r_isolated = await client.get("/graph/entity/P-ISO-TEST/neighborhood?hops=2", headers=headers)
+        assert r_isolated.status_code == 200
+        d_isolated = r_isolated.json()
+        # Isolated entity returns clean empty edges, never falls back to COM-001
+        assert d_isolated["edges"] == []
+        assert len(d_isolated["nodes"]) == 1
+        assert d_isolated["nodes"][0]["id"] == "P-ISO-TEST"
+    finally:
+        store.entities.pop("P-ISO-TEST", None)
+
+    r_rakesh = await client.get("/graph/entity/P-000007/neighborhood?hops=2", headers=headers)
+    r_ravi = await client.get("/graph/entity/P-000003/neighborhood?hops=2", headers=headers)
+    r_mahendra = await client.get("/graph/entity/P-000001/neighborhood?hops=2", headers=headers)
+
+    assert r_rakesh.status_code == 200
+    assert r_ravi.status_code == 200
+    assert r_mahendra.status_code == 200
+
+    d_rakesh = r_rakesh.json()
+    d_ravi = r_ravi.json()
+    d_mahendra = r_mahendra.json()
+
+    rakesh_ids = {n["id"] for n in d_rakesh["nodes"]}
+    ravi_ids = {n["id"] for n in d_ravi["nodes"]}
+    mahendra_ids = {n["id"] for n in d_mahendra["nodes"]}
+
+    assert "P-000007" in rakesh_ids
+    assert "P-000003" in ravi_ids
+    assert "P-000001" in mahendra_ids
+    assert rakesh_ids != ravi_ids
+    assert rakesh_ids != mahendra_ids
+
+    # Rakesh should have real edges and human-readable labels (never raw ENT- fallback)
+    assert len(d_rakesh["edges"]) > 0
+    for node in d_rakesh["nodes"]:
+        assert node.get("label")
+    for edge in d_rakesh["edges"]:
+        assert edge.get("type") != "CO-OCCURRENCE"
+
+    # Bounds & 404 checks
+    r_bad_hops = await client.get("/graph/entity/P-000007/neighborhood?hops=6", headers=headers)
+    assert r_bad_hops.status_code == 422
+    r_bad_limit = await client.get("/graph/entity/P-000007/neighborhood?limit=201", headers=headers)
+    assert r_bad_limit.status_code == 422
+    r_missing = await client.get("/graph/entity/NONEXISTENT-9999/neighborhood", headers=headers)
+    assert r_missing.status_code == 404
+    r_unauth = await client.get("/graph/entity/P-000007/neighborhood")
+    assert r_unauth.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_community_detail_includes_real_nodes_and_edges(client):
+    store = get_store()
+    comm_id = next(iter(store.communities))
+    r = await client.get(f"/graph/communities/{comm_id}", headers={"X-Demo-User": "analyst1"})
+    assert r.status_code == 200
+    data = r.json()
+    assert len(data["nodes"]) > 0
+    assert len(data["edges"]) > 0
+    assert "requires investigator review" in data.get("role_disclaimer", "").lower()
+    for edge in data["edges"]:
+        assert edge.get("type") != "CO-OCCURRENCE"

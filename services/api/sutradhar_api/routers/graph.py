@@ -12,9 +12,38 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sutradhar_api.auth import require_action
 from sutradhar_api.models import UserInfo
 from sutradhar_api.store import get_store
+from sutradhar_graph.paths import neighborhood as graph_neighborhood
 from sutradhar_graph.paths import shortest_path
 
 router = APIRouter(tags=["graph"])
+
+
+def _resolve_graph_node_id(entity_id: str, store) -> str | None:
+    """Resolve an ER entity ID or graph node ID to the matching node ID in store.graph_data."""
+    nodes = store.graph_data.get("nodes", [])
+    node_ids = {n.get("id") for n in nodes}
+    if entity_id in node_ids:
+        return entity_id
+
+    ent = store.entities.get(entity_id)
+    if not ent:
+        return None
+
+    etype = ent.get("entity_type")
+    cname = (ent.get("canonical_name") or "").strip()
+    if etype == "PHONE" and f"PHONE:{cname}" in node_ids:
+        return f"PHONE:{cname}"
+    if etype == "ACCOUNT" and f"ACCOUNT:{cname}" in node_ids:
+        return f"ACCOUNT:{cname}"
+    if etype == "VEHICLE" and f"VEHICLE:{cname}" in node_ids:
+        return f"VEHICLE:{cname}"
+
+    if etype == "PERSON" and cname:
+        cname_lower = cname.lower()
+        for n in nodes:
+            if n.get("type") == "PERSON" and (n.get("label") or "").strip().lower() == cname_lower:
+                return n.get("id")
+    return None
 
 
 # ─────────────────────────────────────────────────────────────
@@ -53,15 +82,50 @@ def get_community(
                 "error": {"code": "NOT_FOUND", "message": f"Community {community_id!r} not found."}
             },
         )
-    # Enrich with roles for this community
+    # Enrich with roles and actual subgraph nodes/edges from store.graph_data
     community_roles = [r for r in store.roles if r.get("community_id") == community_id]
+    member_ids = set(community.get("members", []))
+    all_nodes = {n["id"]: n for n in store.graph_data.get("nodes", []) if "id" in n}
+    all_edges = store.graph_data.get("edges", [])
+
+    # Collect member nodes + 1-hop operational context nodes (excluding WEAK address hubs)
+    included_ids = set(member_ids) & set(all_nodes.keys())
+    for e in all_edges:
+        src, tgt = e.get("source"), e.get("target")
+        if src in member_ids or tgt in member_ids:
+            if e.get("type") == "LIVES_AT" and e.get("strength") == "WEAK":
+                continue
+            if src in all_nodes:
+                included_ids.add(src)
+            if tgt in all_nodes:
+                included_ids.add(tgt)
+
+    sub_nodes = []
+    for nid in sorted(included_ids):
+        n = dict(all_nodes[nid])
+        ent = store.entities.get(nid)
+        if ent and not n.get("label"):
+            n["label"] = ent.get("canonical_name", nid)
+        sub_nodes.append(n)
+
+    sub_edges = [
+        e
+        for e in all_edges
+        if e.get("source") in included_ids
+        and e.get("target") in included_ids
+        and not (e.get("type") == "LIVES_AT" and e.get("strength") == "WEAK")
+    ]
+
     result = dict(community)
     result["roles"] = community_roles
+    result["role_disclaimer"] = "Candidate structural role — requires investigator review."
+    result["nodes"] = sub_nodes[:200]
+    result["edges"] = sub_edges[:200]
     store.record_audit(
         actor=user.user_id,
         role=user.role.value,
         action="COMMUNITY_VIEW",
-        summary=f"Viewed community {community_id}.",
+        summary=f"Viewed community {community_id} ({len(result['nodes'])} nodes, {len(result['edges'])} edges).",
     )
     return result
 
@@ -80,36 +144,72 @@ def get_neighborhood(
 ):
     store = get_store()
     entity = store.entities.get(entity_id)
-    if not entity:
+    graph_nodes_map = {n["id"]: n for n in store.graph_data.get("nodes", []) if "id" in n}
+
+    if not entity and entity_id not in graph_nodes_map:
         raise HTTPException(
             status_code=404,
             detail={"error": {"code": "NOT_FOUND", "message": f"Entity {entity_id!r} not found."}},
         )
-    # Return entity nodes + links connected to this entity's mentions
-    mention_ids = set(entity.get("mention_ids", []))
-    related_links = [
-        lnk
-        for lnk in store.links.values()
-        if lnk.get("a_mention_id") in mention_ids or lnk.get("b_mention_id") in mention_ids
-    ]
-    # Collect connected entity IDs
-    connected_eids = {entity_id}
-    for e in store.entities.values():
-        for mid in e.get("mention_ids", []):
-            for lnk in related_links:
-                if mid in (lnk.get("a_mention_id"), lnk.get("b_mention_id")):
-                    connected_eids.add(e["entity_id"])
-    nodes = [store.entities[eid] for eid in connected_eids if eid in store.entities]
-    bounded_nodes = nodes[:limit]
-    bounded_edges = related_links[:limit]
+
+    resolved_id = _resolve_graph_node_id(entity_id, store)
+    if resolved_id and resolved_id in graph_nodes_map:
+        sub = graph_neighborhood(store.graph_data, resolved_id, hops=hops)
+        raw_nodes = sub.get("nodes", [])
+        raw_edges = sub.get("edges", [])
+    else:
+        # Clean empty-network response for isolated ER entities with no graph edges
+        focal_node = {
+            "id": entity_id,
+            "entity_id": entity_id,
+            "type": entity.get("entity_type", "PERSON") if entity else "PERSON",
+            "label": entity.get("canonical_name", entity_id) if entity else entity_id,
+            "canonical_name": entity.get("canonical_name", entity_id) if entity else entity_id,
+            "attributes": {
+                "agencies": entity.get("agencies", []) if entity else [],
+                "districts": entity.get("districts", []) if entity else [],
+                "record_ids": entity.get("record_ids", []) if entity else [],
+                "status": entity.get("status", "ACTIVE") if entity else "ACTIVE",
+            },
+        }
+        raw_nodes = [focal_node]
+        raw_edges = []
+
+    bounded_nodes = []
+    for n in raw_nodes[:limit]:
+        nid = n.get("id") or n.get("entity_id")
+        ent_match = store.entities.get(nid)
+        node_out = dict(n)
+        node_out.setdefault("id", nid)
+        node_out.setdefault("entity_id", nid)
+        if not node_out.get("label"):
+            node_out["label"] = ent_match.get("canonical_name", nid) if ent_match else nid
+        node_out.setdefault("canonical_name", node_out["label"])
+        bounded_nodes.append(node_out)
+
+    included_node_ids = {n["id"] for n in bounded_nodes}
+    bounded_edges = [
+        e
+        for e in raw_edges
+        if e.get("source") in included_node_ids and e.get("target") in included_node_ids
+    ][:limit]
 
     store.record_audit(
         actor=user.user_id,
         role=user.role.value,
         action="NEIGHBORHOOD_VIEW",
-        summary=f"Viewed neighborhood for {entity_id} (hops={hops}): {len(bounded_nodes)} nodes, {len(bounded_edges)} links.",
+        summary=(
+            f"Viewed neighborhood for {entity_id} (resolved={resolved_id}, hops={hops}): "
+            f"{len(bounded_nodes)} nodes, {len(bounded_edges)} edges."
+        ),
     )
-    return {"nodes": bounded_nodes, "edges": bounded_edges}
+    return {
+        "entity_id": entity_id,
+        "resolved_node_id": resolved_id or entity_id,
+        "hops": hops,
+        "nodes": bounded_nodes,
+        "edges": bounded_edges,
+    }
 
 
 @router.get("/graph/path")
