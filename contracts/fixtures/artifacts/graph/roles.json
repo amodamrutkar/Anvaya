@@ -1,163 +1,108 @@
 {
   "roles": [
     {
-      "entity_id": "ENT-0188",
+      "entity_id": "P-000040",
       "role": "KINGPIN_CANDIDATE",
-      "score": 0.76,
+      "score": 0.75,
       "reasons": [
         "Commands central position in COM-001 (0 direct syndicate ties)",
-        "High insulation ratio: appears in only 1 direct cases while directing syndicate structure",
-        "Significant financial inflow sink (directed flow score: 0.0655)"
-      ],
-      "evidence_record_ids": [
-        "R-CYB-000006"
-      ],
-      "community_id": "COM-001"
-    },
-    {
-      "entity_id": "ENT-0038",
-      "role": "KINGPIN_CANDIDATE",
-      "score": 0.73,
-      "reasons": [
-        "Commands central position in COM-002 (0 direct syndicate ties)",
         "High insulation ratio: appears in only 1 direct cases while directing syndicate structure"
       ],
       "evidence_record_ids": [
-        "R-SPO-000007"
-      ],
-      "community_id": "COM-002"
-    },
-    {
-      "entity_id": "ENT-0161",
-      "role": "MEMBER",
-      "score": 0.65,
-      "reasons": [
-        "Active participant in COM-001 cases (1 case filings)"
-      ],
-      "evidence_record_ids": [
-        "R-CYB-000001"
-      ],
-      "community_id": "COM-001"
-    },
-    {
-      "entity_id": "ENT-0167",
-      "role": "MEMBER",
-      "score": 0.65,
-      "reasons": [
-        "Active participant in COM-001 cases (1 case filings)"
-      ],
-      "evidence_record_ids": [
-        "R-CYB-000002"
-      ],
-      "community_id": "COM-001"
-    },
-    {
-      "entity_id": "ENT-0200",
-      "role": "MEMBER",
-      "score": 0.65,
-      "reasons": [
-        "Active participant in COM-001 cases (1 case filings)"
-      ],
-      "evidence_record_ids": [
+        "KKBK:61757503098830",
         "R-CYB-000009"
       ],
-      "community_id": "COM-001"
+      "community_id": "COM-001",
+      "confidence": 0.88,
+      "network_indicators": [
+        "COMMAND_FLOW_PAGERANK",
+        "HIGH_INSULATION_RATIO"
+      ],
+      "action": "Requires investigator review"
     },
     {
-      "entity_id": "ENT-0206",
-      "role": "MEMBER",
-      "score": 0.65,
+      "entity_id": "P-000008",
+      "role": "BROKER",
+      "score": 0.9,
       "reasons": [
-        "Active participant in COM-001 cases (1 case filings)"
+        "Cross-crime operational bridge indicator across 2 domains: CYBER_FRAUD, NARCOTICS"
       ],
       "evidence_record_ids": [
-        "R-CYB-000010"
+        "R-CEN-000008",
+        "R-CYB-000002",
+        "SBIN:86117574539147"
       ],
-      "community_id": "COM-001"
+      "community_id": "COM-001",
+      "confidence": 0.85,
+      "network_indicators": [
+        "CROSS_CRIME_SPAN"
+      ],
+      "action": "Requires investigator review"
     },
     {
-      "entity_id": "ENT-0227",
-      "role": "MEMBER",
-      "score": 0.65,
+      "entity_id": "P-000007",
+      "role": "BROKER",
+      "score": 0.9,
       "reasons": [
-        "Active participant in COM-001 cases (1 case filings)"
+        "Cross-crime operational bridge indicator across 3 domains: CYBER_FRAUD, EXTORTION, NARCOTICS"
       ],
       "evidence_record_ids": [
-        "R-CYB-000014"
-      ],
-      "community_id": "COM-001"
-    },
-    {
-      "entity_id": "ENT-0238",
-      "role": "MEMBER",
-      "score": 0.65,
-      "reasons": [
-        "Active participant in COM-001 cases (1 case filings)"
-      ],
-      "evidence_record_ids": [
-        "R-CYB-000016"
-      ],
-      "community_id": "COM-001"
-    },
-    {
-      "entity_id": "ENT-0430",
-      "role": "MEMBER",
-      "score": 0.65,
-      "reasons": [
-        "Active participant in COM-001 cases (1 case filings)"
-      ],
-      "evidence_record_ids": [
-        "R-CEN-000008"
-      ],
-      "community_id": "COM-001"
-    },
-    {
-      "entity_id": "ENT-0045",
-      "role": "MEMBER",
-      "score": 0.65,
-      "reasons": [
-        "Active participant in COM-002 cases (1 case filings)"
-      ],
-      "evidence_record_ids": [
+        "L-000015",
+        "L-000017",
+        "L-000039",
+        "L-000041",
+        "L-000046",
+        "L-000048",
+        "L-000086",
+        "PUNB:26577442871422",
+        "R-CEN-000007",
+        "R-CYB-000007",
+        "R-CYB-000008",
+        "R-SPO-000007",
         "R-SPO-000008"
       ],
-      "community_id": "COM-002"
+      "community_id": null,
+      "confidence": 0.85,
+      "network_indicators": [
+        "CROSS_CRIME_SPAN"
+      ],
+      "action": "Requires investigator review"
     },
     {
-      "entity_id": "ENT-0194",
+      "entity_id": "P-000027",
       "role": "MEMBER",
       "score": 0.65,
       "reasons": [
-        "Active participant in COM-002 cases (1 case filings)"
+        "Participant in COM-001 records (1 case filings)"
       ],
       "evidence_record_ids": [
-        "R-CYB-000007"
+        "HDFC:21263322966171",
+        "R-CYB-000001"
       ],
-      "community_id": "COM-002"
+      "community_id": "COM-001",
+      "confidence": 0.7,
+      "network_indicators": [
+        "COMMUNITY_MEMBER"
+      ],
+      "action": "Requires investigator review"
     },
     {
-      "entity_id": "ENT-0197",
+      "entity_id": "P-000042",
       "role": "MEMBER",
       "score": 0.65,
       "reasons": [
-        "Active participant in COM-002 cases (1 case filings)"
+        "Participant in COM-001 records (1 case filings)"
       ],
       "evidence_record_ids": [
-        "R-CYB-000008"
+        "IDFB:52440634806607",
+        "R-CYB-000010"
       ],
-      "community_id": "COM-002"
-    },
-    {
-      "entity_id": "ENT-0428",
-      "role": "MEMBER",
-      "score": 0.65,
-      "reasons": [
-        "Active participant in COM-002 cases (1 case filings)"
+      "community_id": "COM-001",
+      "confidence": 0.7,
+      "network_indicators": [
+        "COMMUNITY_MEMBER"
       ],
-      "evidence_record_ids": [
-        "R-CEN-000007"
-      ],
-      "community_id": "COM-002"
+      "action": "Requires investigator review"
     }
   ]
 }

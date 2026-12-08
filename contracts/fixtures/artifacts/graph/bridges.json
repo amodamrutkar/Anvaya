@@ -1,23 +1,17 @@
 {
   "bridges": [
     {
-      "node_id": "PHONE:6022768040",
-      "node_type": "PHONE",
-      "label": "6022768040",
-      "communities": [
-        "COM-002"
-      ],
+      "node_id": "P-000007",
+      "node_type": "PERSON",
+      "label": "Rakesh Dagdu Pawar",
+      "communities": [],
       "crime_types": [
         "CYBER_FRAUD",
         "EXTORTION",
         "NARCOTICS"
       ],
       "linked_person_ids": [
-        "ENT-0038",
-        "ENT-0045",
-        "ENT-0194",
-        "ENT-0197",
-        "ENT-0428"
+        "P-000007"
       ],
       "evidence_record_ids": [
         "R-CEN-000007",
@@ -27,63 +21,271 @@
         "R-SPO-000008"
       ],
       "reasons": [
-        "Spans 3 distinct crime classifications: CYBER_FRAUD, EXTORTION, NARCOTICS",
-        "Shared technical infrastructure utilized by 5 persons"
-      ]
+        "Spans 3 distinct crime classifications: CYBER_FRAUD, EXTORTION, NARCOTICS"
+      ],
+      "score": 0.98,
+      "indicator": "BRIDGE_CANDIDATE",
+      "supporting_edges": [
+        {
+          "source": "P-000007",
+          "target": "CASE-SPO-000007",
+          "type": "ACCUSED_IN",
+          "strength": "STRONG",
+          "evidence": [
+            "R-SPO-000007"
+          ]
+        },
+        {
+          "source": "P-000007",
+          "target": "PHONE:6022768040",
+          "type": "USES",
+          "strength": "STRONG",
+          "evidence": [
+            "R-CEN-000007",
+            "R-CYB-000007",
+            "R-CYB-000008",
+            "R-SPO-000007",
+            "R-SPO-000008"
+          ]
+        },
+        {
+          "source": "P-000007",
+          "target": "ADDRESS:566, Nutan Chowk, Thane",
+          "type": "LIVES_AT",
+          "strength": "WEAK",
+          "evidence": [
+            "R-CEN-000007",
+            "R-CYB-000007",
+            "R-CYB-000008",
+            "R-SPO-000007",
+            "R-SPO-000008"
+          ]
+        },
+        {
+          "source": "P-000007",
+          "target": "ACCOUNT:PUNB:26577442871422",
+          "type": "OWNS",
+          "strength": "STRONG",
+          "evidence": [
+            "PUNB:26577442871422",
+            "R-CYB-000007",
+            "R-CYB-000008",
+            "R-SPO-000007",
+            "R-SPO-000008"
+          ]
+        },
+        {
+          "source": "P-000007",
+          "target": "VEHICLE:MH03SN7201",
+          "type": "OWNS",
+          "strength": "MEDIUM",
+          "evidence": [
+            "R-CEN-000007",
+            "R-SPO-000007",
+            "R-SPO-000008"
+          ]
+        },
+        {
+          "source": "P-000007",
+          "target": "CASE-SPO-000008",
+          "type": "ACCUSED_IN",
+          "strength": "STRONG",
+          "evidence": [
+            "R-SPO-000008"
+          ]
+        },
+        {
+          "source": "P-000007",
+          "target": "CASE-CYB-000007",
+          "type": "ACCUSED_IN",
+          "strength": "STRONG",
+          "evidence": [
+            "R-CYB-000007"
+          ]
+        },
+        {
+          "source": "P-000007",
+          "target": "CASE-CYB-000008",
+          "type": "ACCUSED_IN",
+          "strength": "STRONG",
+          "evidence": [
+            "R-CYB-000008"
+          ]
+        },
+        {
+          "source": "P-000007",
+          "target": "CASE-CEN-000007",
+          "type": "ACCUSED_IN",
+          "strength": "STRONG",
+          "evidence": [
+            "R-CEN-000007"
+          ]
+        },
+        {
+          "source": "P-000007",
+          "target": "P-000136",
+          "type": "POSSIBLE_DUPLICATE_ENTITY",
+          "strength": "MEDIUM",
+          "evidence": [
+            "L-000015",
+            "L-000017",
+            "L-000039",
+            "L-000041",
+            "L-000046",
+            "L-000048",
+            "L-000086"
+          ]
+        }
+      ],
+      "action": "Requires investigator review"
     },
     {
-      "node_id": "ACCOUNT:PUNB:26577442871422",
+      "node_id": "P-000008",
+      "node_type": "PERSON",
+      "label": "Nitin Shankar Gaikwad",
+      "communities": [
+        "COM-001"
+      ],
+      "crime_types": [
+        "CYBER_FRAUD",
+        "NARCOTICS"
+      ],
+      "linked_person_ids": [
+        "P-000008"
+      ],
+      "evidence_record_ids": [
+        "R-CEN-000008",
+        "R-CYB-000002"
+      ],
+      "reasons": [
+        "Spans 2 distinct crime classifications: CYBER_FRAUD, NARCOTICS"
+      ],
+      "score": 0.92,
+      "indicator": "BRIDGE_CANDIDATE",
+      "supporting_edges": [
+        {
+          "source": "P-000008",
+          "target": "CASE-CYB-000002",
+          "type": "ACCUSED_IN",
+          "strength": "STRONG",
+          "evidence": [
+            "R-CYB-000002"
+          ]
+        },
+        {
+          "source": "P-000008",
+          "target": "PHONE:7884095724",
+          "type": "USES",
+          "strength": "STRONG",
+          "evidence": [
+            "R-CEN-000008",
+            "R-CYB-000002"
+          ]
+        },
+        {
+          "source": "P-000008",
+          "target": "ADDRESS:480, Swargate, Pune",
+          "type": "LIVES_AT",
+          "strength": "WEAK",
+          "evidence": [
+            "R-CEN-000008",
+            "R-CYB-000002"
+          ]
+        },
+        {
+          "source": "P-000008",
+          "target": "ACCOUNT:SBIN:86117574539147",
+          "type": "OWNS",
+          "strength": "STRONG",
+          "evidence": [
+            "R-CYB-000002",
+            "SBIN:86117574539147"
+          ]
+        },
+        {
+          "source": "P-000008",
+          "target": "CASE-CEN-000008",
+          "type": "ACCUSED_IN",
+          "strength": "STRONG",
+          "evidence": [
+            "R-CEN-000008"
+          ]
+        }
+      ],
+      "action": "Requires investigator review"
+    },
+    {
+      "node_id": "ACCOUNT:SBIN:86117574539147",
       "node_type": "ACCOUNT",
-      "label": "PUNB:26577442871422",
+      "label": "SBIN:86117574539147",
       "communities": [
-        "COM-002"
+        "COM-001"
       ],
       "crime_types": [
         "CYBER_FRAUD",
-        "EXTORTION"
-      ],
-      "linked_person_ids": [
-        "ENT-0038",
-        "ENT-0045",
-        "ENT-0194",
-        "ENT-0197"
-      ],
-      "evidence_record_ids": [
-        "R-CYB-000007",
-        "R-CYB-000008",
-        "R-SPO-000007",
-        "R-SPO-000008"
-      ],
-      "reasons": [
-        "Spans 2 distinct crime classifications: CYBER_FRAUD, EXTORTION",
-        "Shared technical infrastructure utilized by 4 persons"
-      ]
-    },
-    {
-      "node_id": "VEHICLE:MH03SN7201",
-      "node_type": "VEHICLE",
-      "label": "MH03SN7201",
-      "communities": [
-        "COM-002"
-      ],
-      "crime_types": [
-        "EXTORTION",
         "NARCOTICS"
       ],
       "linked_person_ids": [
-        "ENT-0038",
-        "ENT-0045",
-        "ENT-0428"
+        "P-000008"
       ],
       "evidence_record_ids": [
-        "R-CEN-000007",
-        "R-SPO-000007",
-        "R-SPO-000008"
+        "R-CYB-000002",
+        "SBIN:86117574539147"
       ],
       "reasons": [
-        "Spans 2 distinct crime classifications: EXTORTION, NARCOTICS",
-        "Shared technical infrastructure utilized by 3 persons"
-      ]
+        "Spans 2 distinct crime classifications: CYBER_FRAUD, NARCOTICS",
+        "Shared technical infrastructure utilized by 1 operatives"
+      ],
+      "score": 0.7,
+      "indicator": "BRIDGE_CANDIDATE",
+      "supporting_edges": [
+        {
+          "source": "P-000008",
+          "target": "ACCOUNT:SBIN:86117574539147",
+          "type": "OWNS",
+          "strength": "STRONG",
+          "evidence": [
+            "R-CYB-000002",
+            "SBIN:86117574539147"
+          ]
+        },
+        {
+          "source": "ACCOUNT:KKBK:61757503098830",
+          "target": "ACCOUNT:SBIN:86117574539147",
+          "type": "TRANSFERRED_TO",
+          "strength": "STRONG",
+          "evidence": []
+        },
+        {
+          "source": "ACCOUNT:SBIN:86117574539147",
+          "target": "ACCOUNT:HDFC:95604812343829",
+          "type": "TRANSFERRED_TO",
+          "strength": "STRONG",
+          "evidence": []
+        },
+        {
+          "source": "ACCOUNT:IDFB:73435388196874",
+          "target": "ACCOUNT:SBIN:86117574539147",
+          "type": "TRANSFERRED_TO",
+          "strength": "STRONG",
+          "evidence": []
+        },
+        {
+          "source": "ACCOUNT:BARB:54004320985996",
+          "target": "ACCOUNT:SBIN:86117574539147",
+          "type": "TRANSFERRED_TO",
+          "strength": "STRONG",
+          "evidence": []
+        },
+        {
+          "source": "ACCOUNT:PUNB:42635395343273",
+          "target": "ACCOUNT:SBIN:86117574539147",
+          "type": "TRANSFERRED_TO",
+          "strength": "STRONG",
+          "evidence": []
+        }
+      ],
+      "action": "Requires investigator review"
     },
     {
       "node_id": "PHONE:7884095724",
@@ -97,8 +299,7 @@
         "NARCOTICS"
       ],
       "linked_person_ids": [
-        "ENT-0167",
-        "ENT-0430"
+        "P-000008"
       ],
       "evidence_record_ids": [
         "R-CEN-000008",
@@ -106,8 +307,193 @@
       ],
       "reasons": [
         "Spans 2 distinct crime classifications: CYBER_FRAUD, NARCOTICS",
-        "Shared technical infrastructure utilized by 2 persons"
-      ]
+        "Shared technical infrastructure utilized by 1 operatives"
+      ],
+      "score": 0.7,
+      "indicator": "BRIDGE_CANDIDATE",
+      "supporting_edges": [
+        {
+          "source": "P-000008",
+          "target": "PHONE:7884095724",
+          "type": "USES",
+          "strength": "STRONG",
+          "evidence": [
+            "R-CEN-000008",
+            "R-CYB-000002"
+          ]
+        }
+      ],
+      "action": "Requires investigator review"
+    },
+    {
+      "node_id": "ACCOUNT:PUNB:26577442871422",
+      "node_type": "ACCOUNT",
+      "label": "PUNB:26577442871422",
+      "communities": [],
+      "crime_types": [
+        "CYBER_FRAUD",
+        "EXTORTION",
+        "NARCOTICS"
+      ],
+      "linked_person_ids": [
+        "P-000007"
+      ],
+      "evidence_record_ids": [
+        "PUNB:26577442871422",
+        "R-CYB-000007",
+        "R-CYB-000008",
+        "R-SPO-000007",
+        "R-SPO-000008"
+      ],
+      "reasons": [
+        "Spans 3 distinct crime classifications: CYBER_FRAUD, EXTORTION, NARCOTICS",
+        "Shared technical infrastructure utilized by 1 operatives"
+      ],
+      "score": 0.7,
+      "indicator": "BRIDGE_CANDIDATE",
+      "supporting_edges": [
+        {
+          "source": "P-000007",
+          "target": "ACCOUNT:PUNB:26577442871422",
+          "type": "OWNS",
+          "strength": "STRONG",
+          "evidence": [
+            "PUNB:26577442871422",
+            "R-CYB-000007",
+            "R-CYB-000008",
+            "R-SPO-000007",
+            "R-SPO-000008"
+          ]
+        }
+      ],
+      "action": "Requires investigator review"
+    },
+    {
+      "node_id": "PHONE:6022768040",
+      "node_type": "PHONE",
+      "label": "6022768040",
+      "communities": [],
+      "crime_types": [
+        "CYBER_FRAUD",
+        "EXTORTION",
+        "NARCOTICS"
+      ],
+      "linked_person_ids": [
+        "P-000007"
+      ],
+      "evidence_record_ids": [
+        "R-CEN-000007",
+        "R-CYB-000007",
+        "R-CYB-000008",
+        "R-SPO-000007",
+        "R-SPO-000008"
+      ],
+      "reasons": [
+        "Spans 3 distinct crime classifications: CYBER_FRAUD, EXTORTION, NARCOTICS",
+        "Shared technical infrastructure utilized by 1 operatives"
+      ],
+      "score": 0.7,
+      "indicator": "BRIDGE_CANDIDATE",
+      "supporting_edges": [
+        {
+          "source": "P-000007",
+          "target": "PHONE:6022768040",
+          "type": "USES",
+          "strength": "STRONG",
+          "evidence": [
+            "R-CEN-000007",
+            "R-CYB-000007",
+            "R-CYB-000008",
+            "R-SPO-000007",
+            "R-SPO-000008"
+          ]
+        }
+      ],
+      "action": "Requires investigator review"
+    },
+    {
+      "node_id": "VEHICLE:MH03SN7201",
+      "node_type": "VEHICLE",
+      "label": "MH03SN7201",
+      "communities": [],
+      "crime_types": [
+        "CYBER_FRAUD",
+        "EXTORTION",
+        "NARCOTICS"
+      ],
+      "linked_person_ids": [
+        "P-000007"
+      ],
+      "evidence_record_ids": [
+        "R-CEN-000007",
+        "R-SPO-000007",
+        "R-SPO-000008"
+      ],
+      "reasons": [
+        "Spans 3 distinct crime classifications: CYBER_FRAUD, EXTORTION, NARCOTICS",
+        "Shared technical infrastructure utilized by 1 operatives"
+      ],
+      "score": 0.7,
+      "indicator": "BRIDGE_CANDIDATE",
+      "supporting_edges": [
+        {
+          "source": "P-000007",
+          "target": "VEHICLE:MH03SN7201",
+          "type": "OWNS",
+          "strength": "MEDIUM",
+          "evidence": [
+            "R-CEN-000007",
+            "R-SPO-000007",
+            "R-SPO-000008"
+          ]
+        }
+      ],
+      "action": "Requires investigator review"
+    },
+    {
+      "node_id": "ACCOUNT:ICIC:21167617477495",
+      "node_type": "ACCOUNT",
+      "label": "ICIC:21167617477495",
+      "communities": [],
+      "crime_types": [
+        "CYBER_FRAUD",
+        "NARCOTICS"
+      ],
+      "linked_person_ids": [
+        "P-000011",
+        "P-000057"
+      ],
+      "evidence_record_ids": [
+        "ICIC:21167617477495",
+        "R-CYB-000017"
+      ],
+      "reasons": [
+        "Spans 2 distinct crime classifications: CYBER_FRAUD, NARCOTICS",
+        "Shared technical infrastructure utilized by 2 operatives"
+      ],
+      "score": 0.7,
+      "indicator": "BRIDGE_CANDIDATE",
+      "supporting_edges": [
+        {
+          "source": "P-000057",
+          "target": "ACCOUNT:ICIC:21167617477495",
+          "type": "OWNS",
+          "strength": "STRONG",
+          "evidence": [
+            "R-CYB-000017"
+          ]
+        },
+        {
+          "source": "P-000011",
+          "target": "ACCOUNT:ICIC:21167617477495",
+          "type": "OWNS",
+          "strength": "STRONG",
+          "evidence": [
+            "ICIC:21167617477495"
+          ]
+        }
+      ],
+      "action": "Requires investigator review"
     }
   ]
 }

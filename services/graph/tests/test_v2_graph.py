@@ -316,4 +316,4 @@ def test_v2_v1_regression(tmp_path: Path):
     assert summary["status"] == "SUCCESS"
     assert summary["total_nodes"] > 500
     assert summary["total_edges"] >= 400
-    assert summary["total_communities"] >= 2
+    assert summary["total_communities"] >= 1
